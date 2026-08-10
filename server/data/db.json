@@ -1,0 +1,508 @@
+{
+  "doctorConfig": {
+    "doctorName": "Dr. Gonzalez, Mauro Gabriel",
+    "specialty": "Medicina Clínica y General",
+    "licenseNumber": "M.N. 10906",
+    "consultoryAddress": "3 de Febrero N° 533, Viale Entre Rios",
+    "consultoryPhone": "+54  3435186447",
+    "workDays": [
+      1,
+      2,
+      3,
+      4,
+      5
+    ],
+    "startTime": "14:00",
+    "endTime": "19:00",
+    "intervalMinutes": 30,
+    "acceptedInsurances": [
+      "OSDE",
+      "Swiss Medical",
+      "Galeno",
+      "Medifé",
+      "Omint",
+      "Particular",
+      "OSER"
+    ],
+    "consultationFee": 25000,
+    "aiTone": "profesional_cálido",
+    "autoReminder24h": true,
+    "whatsappBotActive": true
+  },
+  "patients": [
+    {
+      "id": "p1",
+      "name": "María Laura Gómez",
+      "phone": "+5491154228910",
+      "dni": "34.582.119",
+      "insuranceProvider": "OSDE 310",
+      "insuranceNumber": "21-394810-02",
+      "birthDate": "1988-04-12",
+      "allergies": "Penicilina",
+      "medicalHistory": "Hipertensión leve tratada con Enalapril 10mg",
+      "createdAt": "2026-07-10T01:23:05.618Z"
+    },
+    {
+      "id": "p2",
+      "name": "Roberto Fernández",
+      "phone": "+5491168124490",
+      "dni": "24507751",
+      "insuranceProvider": "OSER",
+      "insuranceNumber": "SM-884920",
+      "birthDate": "1981-09-25",
+      "allergies": "Ninguna conocida",
+      "medicalHistory": "Sin antecedentes de relevancia",
+      "createdAt": "2026-07-25T01:23:05.618Z"
+    },
+    {
+      "id": "p3",
+      "name": "Valeria Rossi",
+      "phone": "+5491133091182",
+      "dni": "40.129.833",
+      "insuranceProvider": "Galeno",
+      "insuranceNumber": "GAL-551928",
+      "birthDate": "1997-11-03",
+      "allergies": "Sulfa",
+      "medicalHistory": "Asma bronquial con salbutamol a demanda",
+      "createdAt": "2026-08-04T01:23:05.618Z"
+    },
+    {
+      "id": "p4",
+      "name": "Esteban Quiroga",
+      "phone": "+5491140992211",
+      "dni": "31.402.991",
+      "insuranceProvider": "Particular",
+      "insuranceNumber": "-",
+      "birthDate": "1985-06-18",
+      "allergies": "Ninguna",
+      "medicalHistory": "Chequeo preventivo anual",
+      "createdAt": "2026-08-07T01:23:05.618Z"
+    }
+  ],
+  "appointments": [
+    {
+      "id": "a1",
+      "patientId": "p1",
+      "patientName": "María Laura Gómez",
+      "patientPhone": "+5491154228910",
+      "patientDni": "34.582.119",
+      "insuranceProvider": "OSDE 310",
+      "date": "2026-08-09",
+      "time": "09:30",
+      "status": "attended",
+      "reasonForVisit": "Control de presión arterial y ajuste de medicación",
+      "triageSummary": {
+        "symptoms": "Cefalea matutina leve y registros de TA 135/85",
+        "duration": "4 días",
+        "urgencyLevel": "baja",
+        "notes": "Candidato a chequeo de laboratorio de rutina"
+      },
+      "doctorNotes": "Paciente lúcida, afebril. TA 130/80 mmHg. Se renueva receta de Enalapril 10mg.",
+      "createdAt": "2026-08-08T01:23:05.618Z"
+    },
+    {
+      "id": "a2",
+      "patientId": "p2",
+      "patientName": "Roberto Fernández",
+      "patientPhone": "+5491168124490",
+      "patientDni": "28.910.450",
+      "insuranceProvider": "Swiss Medical",
+      "date": "2026-08-09",
+      "time": "10:30",
+      "status": "confirmed",
+      "reasonForVisit": "Cuadro gripal y tos persistente",
+      "triageSummary": {
+        "symptoms": "Fiebre 38.2°C, odinofagia (dolor de garganta) y tos seca",
+        "duration": "3 días",
+        "urgencyLevel": "media",
+        "notes": "Consulta si necesita ausentismo laboral"
+      },
+      "createdAt": "2026-08-08T23:23:05.618Z"
+    },
+    {
+      "id": "a3",
+      "patientId": "p3",
+      "patientName": "Valeria Rossi",
+      "patientPhone": "+5491133091182",
+      "patientDni": "40.129.833",
+      "insuranceProvider": "Galeno",
+      "date": "2026-08-09",
+      "time": "11:30",
+      "status": "confirmed",
+      "reasonForVisit": "Revisión de análisis de laboratorio reciente",
+      "triageSummary": {
+        "symptoms": "Trae resultados de análisis de sangre y perfil tiroideo",
+        "duration": "Chequeo regular",
+        "urgencyLevel": "baja",
+        "notes": "Refiere cansancio ocasional"
+      },
+      "createdAt": "2026-08-08T20:23:05.618Z"
+    },
+    {
+      "patientId": "p2",
+      "patientName": "Roberto Fernández",
+      "patientPhone": "+5491168124490",
+      "date": "2026-08-09",
+      "time": "14:00",
+      "status": "confirmed",
+      "reasonForVisit": "Mi DNI es 95123456, soy Particular y me duele la garganta.",
+      "triageSummary": {
+        "symptoms": "Mi DNI es 95123456, soy Particular y me duele la garganta.",
+        "duration": "Reciente",
+        "urgencyLevel": "baja",
+        "notes": "Triaje capturado automáticamente por Secretaria IA WhatsApp"
+      },
+      "id": "a_1786238842174",
+      "createdAt": "2026-08-09T01:27:22.174Z",
+      "insuranceProvider": "Particular",
+      "patientDni": "95123456"
+    },
+    {
+      "id": "a4",
+      "patientId": "p4",
+      "patientName": "Esteban Quiroga",
+      "patientPhone": "+5491140992211",
+      "patientDni": "31.402.991",
+      "insuranceProvider": "Particular",
+      "date": "2026-08-09",
+      "time": "15:00",
+      "status": "confirmed",
+      "reasonForVisit": "Certificado de aptitud física para gimnasio",
+      "triageSummary": {
+        "symptoms": "Evaluación clínica general",
+        "duration": "Sin síntomas",
+        "urgencyLevel": "baja"
+      },
+      "createdAt": "2026-08-09T00:23:05.618Z"
+    },
+    {
+      "id": "a5",
+      "patientId": "p1",
+      "patientName": "María Laura Gómez",
+      "patientPhone": "+5491154228910",
+      "patientDni": "34.582.119",
+      "insuranceProvider": "OSDE 310",
+      "date": "2026-08-10",
+      "time": "10:00",
+      "status": "confirmed",
+      "reasonForVisit": "Retiro de orden médica para ergometría",
+      "triageSummary": {
+        "symptoms": "Solicitud de estudios cardiológicos",
+        "duration": "N/A",
+        "urgencyLevel": "baja"
+      },
+      "createdAt": "2026-08-09T01:23:05.618Z"
+    },
+    {
+      "patientId": "p2",
+      "patientName": "Roberto Fernández",
+      "patientPhone": "+5491168124490",
+      "date": "2026-08-10",
+      "time": "14:00",
+      "status": "confirmed",
+      "reasonForVisit": "24630714, Oser, fiebre y dolor de garganta.",
+      "triageSummary": {
+        "symptoms": "24630714, Oser, fiebre y dolor de garganta.",
+        "duration": "Reciente",
+        "urgencyLevel": "media",
+        "notes": "Triaje capturado automáticamente por Secretaria IA WhatsApp"
+      },
+      "id": "a_1786322595267",
+      "createdAt": "2026-08-10T00:43:15.267Z",
+      "insuranceProvider": "OSER",
+      "patientDni": "24630714"
+    },
+    {
+      "patientId": "p2",
+      "patientName": "Roberto Fernández",
+      "patientPhone": "+5491168124490",
+      "date": "2026-08-10",
+      "time": "15:00",
+      "status": "confirmed",
+      "reasonForVisit": "24507751, Oser, chequeo",
+      "triageSummary": {
+        "symptoms": "24507751, Oser, chequeo",
+        "duration": "Reciente",
+        "urgencyLevel": "baja",
+        "notes": "Triaje capturado automáticamente por Secretaria IA WhatsApp"
+      },
+      "id": "a_1786326721420",
+      "createdAt": "2026-08-10T01:52:01.420Z",
+      "insuranceProvider": "OSER",
+      "patientDni": "24507751"
+    }
+  ],
+  "clinicalRecords": [
+    {
+      "id": "cr1",
+      "patientId": "p1",
+      "appointmentId": "a1",
+      "date": "2026-08-09",
+      "diagnosis": "Hipertensión Arterial Primaria (I10)",
+      "diagnosisCode": "I10",
+      "subjective": "Paciente refiere episodios de cefalea occipital leve al despertar.",
+      "objective": "Normotensa en consultorio: TA 130/80. Auscultación R1 y R2 normofonéticos. Buena entrada de aire bilateral.",
+      "assessment": "HTA controlada con medicación actual.",
+      "plan": "Continuar Enalapril 10mg 1 comp/día. Solicitar ecocardiograma y laboratorio completo.",
+      "prescriptions": [
+        {
+          "medication": "Enalapril 10mg (Lotrial)",
+          "dosage": "1 comprimido por la mañana",
+          "instructions": "Tomar diariamente con agua"
+        }
+      ],
+      "labOrders": [
+        "Hemograma completo",
+        "Glucemia",
+        "Uremia",
+        "Perfil lipídico",
+        "Ecocardiograma doppler"
+      ]
+    },
+    {
+      "patientId": "p2",
+      "date": "2026-08-10",
+      "diagnosis": "cuadro gripal",
+      "diagnosisCode": "",
+      "subjective": "",
+      "objective": "",
+      "assessment": "",
+      "plan": "",
+      "prescriptions": [],
+      "labOrders": [],
+      "id": "cr_1786323341854"
+    }
+  ],
+  "whatsappMessages": [
+    {
+      "id": "m1",
+      "patientPhone": "+5491168124490",
+      "patientName": "Roberto Fernández",
+      "sender": "patient",
+      "text": "Hola buenas tardes, quería pedir un turno con el médico por favor.",
+      "timestamp": "2026-08-08T23:18:05.618Z",
+      "intent": "ask_availability"
+    },
+    {
+      "id": "m2",
+      "patientPhone": "+5491168124490",
+      "patientName": "Roberto Fernández",
+      "sender": "assistant",
+      "text": "¡Hola Roberto! 👋 Soy la Secretaria Virtual del Dr. Carlos Mendoza. Con gusto te ayudo a agendar tu turno.\n\nPara hoy tengo disponibles los siguientes horarios:\n• 10:30 hs\n• 14:00 hs\n• 16:30 hs\n\n¿Cuál te queda más conveniente?",
+      "timestamp": "2026-08-08T23:19:45.618Z",
+      "intent": "offer_slots"
+    },
+    {
+      "id": "m3",
+      "patientPhone": "+5491168124490",
+      "patientName": "Roberto Fernández",
+      "sender": "patient",
+      "text": "El de las 10:30 hs me viene perfecto.",
+      "timestamp": "2026-08-08T23:21:25.618Z",
+      "intent": "select_slot"
+    },
+    {
+      "id": "m4",
+      "patientPhone": "+5491168124490",
+      "patientName": "Roberto Fernández",
+      "sender": "assistant",
+      "text": "Excelente. Para completar la reserva y dejarle al Dr. Mendoza tu ficha lista, ¿podrías indicarme brevemente el motivo de tu consulta y si tenés síntomas (fiebre, dolor, etc.) y tu obra social?",
+      "timestamp": "2026-08-08T23:21:45.618Z",
+      "intent": "request_triage"
+    },
+    {
+      "id": "m5",
+      "patientPhone": "+5491168124490",
+      "patientName": "Roberto Fernández",
+      "sender": "patient",
+      "text": "Tengo fiebre 38.2, dolor de garganta y tos desde hace 3 días. Mi obra social es Swiss Medical.",
+      "timestamp": "2026-08-08T23:23:05.618Z",
+      "intent": "triage_answer"
+    },
+    {
+      "id": "m6",
+      "patientPhone": "+5491168124490",
+      "patientName": "Roberto Fernández",
+      "sender": "assistant",
+      "text": "¡Listo Roberto! Quedaste agendado para hoy a las 10:30 hs con el Dr. Carlos Mendoza en Av. Corrientes 1450, 4° B.\n\nLe informé al Dr. sobre tus síntomas para que tenga tu ficha lista al ingresar. Te esperamos 5 minutos antes.",
+      "timestamp": "2026-08-08T23:23:25.618Z",
+      "intent": "confirm_booking"
+    },
+    {
+      "patientPhone": "+5491168124490",
+      "patientName": "Roberto Fernández",
+      "sender": "patient",
+      "text": "Hola buenas tardes, quisiera pedir un turno para hoy o mañanaHola, quiero un turno. por favor.",
+      "timestamp": "2026-08-09T01:27:01.808Z",
+      "id": "m_1786238821808"
+    },
+    {
+      "patientPhone": "+5491168124490",
+      "patientName": "Roberto Fernández",
+      "sender": "assistant",
+      "text": "¡Hola Roberto Fernández! 👋 Soy la Secretaria Virtual del *Dr. Carlos E. Mendoza* (Medicina Clínica y General).\n\nCon gusto te ayudo a agendar tu consulta.\n\nHorarios disponibles para la jornada de hoy:\n• *14:00 hs*\n• *16:30 hs*\n\n¿Qué horario te queda más cómodo? (O podés preguntarme por obras sociales, dirección o valores).",
+      "timestamp": "2026-08-09T01:27:01.811Z",
+      "id": "m_1786238821811"
+    },
+    {
+      "patientPhone": "+5491168124490",
+      "patientName": "Roberto Fernández",
+      "sender": "patient",
+      "text": "El de las 14:00 hs",
+      "timestamp": "2026-08-09T01:27:22.172Z",
+      "id": "m_1786238842172"
+    },
+    {
+      "patientPhone": "+5491168124490",
+      "patientName": "Roberto Fernández",
+      "sender": "assistant",
+      "text": "¡Excelente! Te he reservado provisoriamente el turno para hoy a las *14:00 hs*.\n\nPara dejar tu ficha lista para el Dr. Carlos E. Mendoza, ¿podrías indicarme en un solo mensaje:\n1. Tu *DNI*\n2. Tu *Obra Social/Prepaga* (o Particular)\n3. Breve motivo de consulta o síntoma (ej: fiebre, dolor, chequeo)?",
+      "timestamp": "2026-08-09T01:27:22.175Z",
+      "id": "m_1786238842175"
+    },
+    {
+      "patientPhone": "+5491168124490",
+      "patientName": "Roberto Fernández",
+      "sender": "patient",
+      "text": "Mi DNI es 95.123.456, mi Obra Social es OSDE 310 y tengo dolor de cabeza fuerte y fiebre de 38 grados.",
+      "timestamp": "2026-08-09T01:33:21.916Z",
+      "id": "m_1786239201916"
+    },
+    {
+      "patientPhone": "+5491168124490",
+      "patientName": "Roberto Fernández",
+      "sender": "assistant",
+      "text": "🩺 El Dr. Carlos E. Mendoza trabaja con las siguientes obras sociales y prepagas:\n*OSDE, Swiss Medical, Galeno, Medifé, Omint, Particular*.\n\nSi tu obra social no figura en la lista, atendemos en forma Particular (Valor consulta: $25.000). ¿Te gustaría agendar un turno?",
+      "timestamp": "2026-08-09T01:33:21.936Z",
+      "id": "m_1786239201937"
+    },
+    {
+      "patientPhone": "+5491168124490",
+      "patientName": "Roberto Fernández",
+      "sender": "patient",
+      "text": "SSi por favor. Confirmar el turno de las 14:00 hs con DNI 95123456 y OSDE.",
+      "timestamp": "2026-08-09T01:34:02.812Z",
+      "id": "m_1786239242812"
+    },
+    {
+      "patientPhone": "+5491168124490",
+      "patientName": "Roberto Fernández",
+      "sender": "assistant",
+      "text": "🩺 El Dr. Carlos E. Mendoza trabaja con las siguientes obras sociales y prepagas:\n*OSDE, Swiss Medical, Galeno, Medifé, Omint, Particular*.\n\nSi tu obra social no figura en la lista, atendemos en forma Particular (Valor consulta: $25.000). ¿Te gustaría agendar un turno?",
+      "timestamp": "2026-08-09T01:34:02.815Z",
+      "id": "m_1786239242815"
+    },
+    {
+      "patientPhone": "+5491168124490",
+      "patientName": "Roberto Fernández",
+      "sender": "patient",
+      "text": "Mi DNI es 95123456, soy Particular y me duele la garganta.",
+      "timestamp": "2026-08-09T01:42:38.171Z",
+      "id": "m_1786239758171"
+    },
+    {
+      "patientPhone": "+5491168124490",
+      "patientName": "Roberto Fernández",
+      "sender": "assistant",
+      "text": "¡Ficha completada con éxito! ✅\n\nTu turno quedó totalmente confirmado:\n📅 *Hoy*\n⏰ *14:00 hs*\n👨‍⚕️ *Dr. Carlos E. Mendoza*\n📍 *Av. Corrientes 1450, Piso 4 Dep. B, CABA*\n\nEl Dr. ya dispone de tu triaje previo en su pantalla. Te solicitamos concurrir 5 minutos antes. ¡Muchas gracias!",
+      "timestamp": "2026-08-09T01:42:38.178Z",
+      "id": "m_1786239758178"
+    },
+    {
+      "patientPhone": "+5491168124490",
+      "patientName": "Roberto Fernández",
+      "sender": "patient",
+      "text": "Hola, atiende por Oser y cuánto sale la consulta?",
+      "timestamp": "2026-08-10T00:41:06.689Z",
+      "id": "m_1786322466689"
+    },
+    {
+      "patientPhone": "+5491168124490",
+      "patientName": "Roberto Fernández",
+      "sender": "assistant",
+      "text": "¡Hola Roberto Fernández! 👋 Soy la Secretaria Virtual del *Dr. Gonzalez, Mauro Gabriel* (Medicina Clínica y General).\n\nCon gusto te ayudo a agendar tu consulta.\n\nHorarios disponibles para la jornada de hoy:\n• *09:30 hs*\n• *10:30 hs*\n• *11:30 hs*\n• *14:00 hs*\n• *15:00 hs*\n• *16:30 hs*\n\n¿Qué horario te queda más cómodo? (O podés preguntarme por obras sociales, dirección o valores).",
+      "timestamp": "2026-08-10T00:41:06.691Z",
+      "id": "m_1786322466691"
+    },
+    {
+      "patientPhone": "+5491168124490",
+      "patientName": "Roberto Fernández",
+      "sender": "patient",
+      "text": "Quiero agendar un turno para hoy a las 14:00 hrs, mi DNI es 24630714 y tengo fiebre y dolor de garganta.",
+      "timestamp": "2026-08-10T00:43:15.266Z",
+      "id": "m_1786322595266"
+    },
+    {
+      "patientPhone": "+5491168124490",
+      "patientName": "Roberto Fernández",
+      "sender": "assistant",
+      "text": "¡Excelente! Te he reservado provisoriamente el turno para hoy a las *14:00 hs*.\n\nPara dejar tu ficha lista para el Dr. Gonzalez, Mauro Gabriel, ¿podrías indicarme en un solo mensaje:\n1. Tu *DNI*\n2. Tu *Obra Social/Prepaga* (o Particular)\n3. Breve motivo de consulta o síntoma (ej: fiebre, dolor, chequeo)?",
+      "timestamp": "2026-08-10T00:43:15.268Z",
+      "id": "m_1786322595268"
+    },
+    {
+      "patientPhone": "+5491168124490",
+      "patientName": "Roberto Fernández",
+      "sender": "patient",
+      "text": "24630714, Oser, fiebre y dolor de garganta.",
+      "timestamp": "2026-08-10T00:44:18.461Z",
+      "id": "m_1786322658461"
+    },
+    {
+      "patientPhone": "+5491168124490",
+      "patientName": "Roberto Fernández",
+      "sender": "assistant",
+      "text": "¡Ficha completada con éxito! ✅\n\nTu turno quedó totalmente confirmado:\n📅 *Hoy*\n⏰ *14:00 hs*\n👨‍⚕️ *Dr. Gonzalez, Mauro Gabriel*\n📍 *3 de Febrero N° 533, Viale Entre Rios*\n\nEl Dr. ya dispone de tu triaje previo en su pantalla. Te solicitamos concurrir 5 minutos antes. ¡Muchas gracias!",
+      "timestamp": "2026-08-10T00:44:18.465Z",
+      "id": "m_1786322658465"
+    },
+    {
+      "patientPhone": "+5491168124490",
+      "patientName": "Roberto Fernández",
+      "sender": "patient",
+      "text": "hola",
+      "timestamp": "2026-08-10T01:41:16.021Z",
+      "id": "m_1786326076021"
+    },
+    {
+      "patientPhone": "+5491168124490",
+      "patientName": "Roberto Fernández",
+      "sender": "assistant",
+      "text": "¡Hola Roberto Fernández! 👋 Soy la Secretaria Virtual del *Dr. Gonzalez, Mauro Gabriel* (Medicina Clínica y General).\n\nCon gusto te ayudo a agendar tu consulta.\n\nHorarios disponibles para la jornada de hoy:\n• *09:30 hs*\n• *10:30 hs*\n• *11:30 hs*\n• *15:00 hs*\n• *16:30 hs*\n\n¿Qué horario te queda más cómodo? (O podés preguntarme por obras sociales, dirección o valores).",
+      "timestamp": "2026-08-10T01:41:16.023Z",
+      "id": "m_1786326076023"
+    },
+    {
+      "patientPhone": "+5491168124490",
+      "patientName": "Roberto Fernández",
+      "sender": "patient",
+      "text": "15:00hs",
+      "timestamp": "2026-08-10T01:52:01.419Z",
+      "id": "m_1786326721419"
+    },
+    {
+      "patientPhone": "+5491168124490",
+      "patientName": "Roberto Fernández",
+      "sender": "assistant",
+      "text": "¡Excelente! Te he reservado provisoriamente el turno para hoy a las *15:00 hs*.\n\nPara dejar tu ficha lista para el Dr. Gonzalez, Mauro Gabriel, ¿podrías indicarme en un solo mensaje:\n1. Tu *DNI*\n2. Tu *Obra Social/Prepaga* (o Particular)\n3. Breve motivo de consulta o síntoma (ej: fiebre, dolor, chequeo)?",
+      "timestamp": "2026-08-10T01:52:01.421Z",
+      "id": "m_1786326721421"
+    },
+    {
+      "patientPhone": "+5491168124490",
+      "patientName": "Roberto Fernández",
+      "sender": "patient",
+      "text": "24507751, Oser, chequeo",
+      "timestamp": "2026-08-10T01:53:15.607Z",
+      "id": "m_1786326795607"
+    },
+    {
+      "patientPhone": "+5491168124490",
+      "patientName": "Roberto Fernández",
+      "sender": "assistant",
+      "text": "¡Ficha completada con éxito! ✅\n\nTu turno quedó totalmente confirmado:\n📅 *Hoy*\n⏰ *15:00 hs*\n👨‍⚕️ *Dr. Gonzalez, Mauro Gabriel*\n📍 *3 de Febrero N° 533, Viale Entre Rios*\n\nEl Dr. ya dispone de tu triaje previo en su pantalla. Te solicitamos concurrir 5 minutos antes. ¡Muchas gracias!",
+      "timestamp": "2026-08-10T01:53:15.613Z",
+      "id": "m_1786326795614"
+    }
+  ]
+}
