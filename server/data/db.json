@@ -519,6 +519,13 @@
       "text": "¡Ficha completada con éxito! ✅\n\nTu turno quedó totalmente confirmado:\n📅 *Hoy*\n⏰ *15:00 hs*\n👨‍⚕️ *Dr. Gonzalez, Mauro Gabriel*\n📍 *3 de Febrero N° 533, Viale Entre Rios*\n\nEl Dr. ya dispone de tu triaje previo en su pantalla. Te solicitamos concurrir 5 minutos antes. ¡Muchas gracias!",
       "timestamp": "2026-08-10T01:53:15.613Z",
       "id": "m_1786326795614"
+    },
+    {
+      "patientPhone": "+5491154228910",
+      "sender": "doctor",
+      "text": "Hola María Laura Gómez! 👋 Te habla la Secretaria del Dr. Dr. Gonzalez, Mauro Gabriel. Te escribimos para recordarte que tenías pendiente realizar el control de análisis de laboratorio. ¿Cómo te venís sintiendo? Si querés podés responder este mensaje para agendar un turno de revisión.",
+      "timestamp": "2026-08-10T02:40:53.497Z",
+      "id": "m_1786329653497"
     }
   ]
 }

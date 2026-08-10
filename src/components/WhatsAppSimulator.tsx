@@ -33,18 +33,6 @@ export const WhatsAppSimulator: React.FC<WhatsAppSimulatorProps> = ({
   const [isProcessing, setIsProcessing] = useState(false);
   const chatEndRef = useRef<HTMLDivElement>(null);
 
-  useEffect(() => {
-    if (draftText) {
-      setInputText(draftText);
-    }
-  }, [draftText]);
-
-  useEffect(() => {
-    if (initialMode) {
-      setIsDoctorMode(initialMode === 'doctor');
-    }
-  }, [initialMode]);
-
   // Group messages by phone
   const phoneList = Array.from(new Set(messages.map(m => m.patientPhone)));
   if (phoneList.length === 0 && !activePhone) {
@@ -60,6 +48,29 @@ export const WhatsAppSimulator: React.FC<WhatsAppSimulatorProps> = ({
     insuranceProvider: "En consulta por IA"
   };
 
+  const prevPhoneRef = useRef(currentPhone);
+
+  useEffect(() => {
+    if (draftText) {
+      setInputText(draftText);
+    }
+  }, [draftText]);
+
+  useEffect(() => {
+    if (initialMode) {
+      setIsDoctorMode(initialMode === 'doctor');
+    }
+  }, [initialMode]);
+
+  // Reset input text when switching contacts
+  useEffect(() => {
+    if (prevPhoneRef.current !== currentPhone) {
+      prevPhoneRef.current = currentPhone;
+      setInputText('');
+      if (setDraftText) setDraftText('');
+    }
+  }, [currentPhone, setDraftText]);
+
   useEffect(() => {
     chatEndRef.current?.scrollIntoView({ behavior: 'smooth' });
   }, [activeMessages]);
@@ -70,6 +81,7 @@ export const WhatsAppSimulator: React.FC<WhatsAppSimulatorProps> = ({
 
     const textToSend = inputText;
     setInputText('');
+    if (setDraftText) setDraftText('');
     setIsProcessing(true);
 
     try {
