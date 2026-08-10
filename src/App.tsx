@@ -158,14 +158,21 @@ export const App: React.FC = () => {
     }
   };
 
+  const [draftWhatsAppText, setDraftWhatsAppText] = useState<string>('');
+  const [whatsappInitialMode, setWhatsappInitialMode] = useState<'patient' | 'doctor'>('doctor');
+
   // Navigation helpers
   const handleOpenPatientRecord = (patientId: string) => {
     setSelectedPatientId(patientId);
     setActiveTab('patients');
   };
 
-  const handleOpenWhatsApp = (phone: string) => {
+  const handleOpenWhatsApp = (phone: string, text?: string, mode: 'patient' | 'doctor' = 'doctor') => {
     setActiveWhatsAppPhone(phone);
+    if (text !== undefined) {
+      setDraftWhatsAppText(text);
+    }
+    setWhatsappInitialMode(mode);
     setActiveTab('whatsapp');
   };
 
@@ -223,6 +230,9 @@ export const App: React.FC = () => {
               setActivePhone={setActiveWhatsAppPhone}
               onSendMessage={handleSendMessage}
               onSendDoctorReply={handleSendDoctorReply}
+              draftText={draftWhatsAppText}
+              setDraftText={setDraftWhatsAppText}
+              initialMode={whatsappInitialMode}
             />
           )}
 

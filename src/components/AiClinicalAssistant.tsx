@@ -6,7 +6,7 @@ interface AiClinicalAssistantProps {
   patients: Patient[];
   appointments: Appointment[];
   config: DoctorConfig;
-  onSendWhatsApp: (phone: string, text: string) => void;
+  onSendWhatsApp: (phone: string, text?: string, mode?: 'patient' | 'doctor') => void;
 }
 
 export const AiClinicalAssistant: React.FC<AiClinicalAssistantProps> = ({
@@ -58,7 +58,7 @@ export const AiClinicalAssistant: React.FC<AiClinicalAssistantProps> = ({
   const handleGenerateFollowUpMsg = () => {
     if (!selectedPatient) return;
     const msg = `Hola ${selectedPatient.name}! 👋 Te habla la Secretaria del Dr. ${config.doctorName}. Te escribimos para recordarte que tenías pendiente realizar el control de análisis de laboratorio. ¿Cómo te venís sintiendo? Si querés podés responder este mensaje para agendar un turno de revisión.`;
-    onSendWhatsApp(selectedPatient.phone, msg);
+    onSendWhatsApp(selectedPatient.phone, msg, 'doctor');
   };
 
   return (

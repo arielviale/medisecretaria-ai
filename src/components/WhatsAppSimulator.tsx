@@ -10,6 +10,9 @@ interface WhatsAppSimulatorProps {
   setActivePhone: (phone: string) => void;
   onSendMessage: (phone: string, text: string, name?: string) => Promise<void>;
   onSendDoctorReply: (phone: string, text: string) => Promise<void>;
+  draftText?: string;
+  setDraftText?: (text: string) => void;
+  initialMode?: 'patient' | 'doctor';
 }
 
 export const WhatsAppSimulator: React.FC<WhatsAppSimulatorProps> = ({
@@ -19,13 +22,28 @@ export const WhatsAppSimulator: React.FC<WhatsAppSimulatorProps> = ({
   activePhone,
   setActivePhone,
   onSendMessage,
-  onSendDoctorReply
+  onSendDoctorReply,
+  draftText = '',
+  setDraftText,
+  initialMode = 'patient'
 }) => {
-  const [inputText, setInputText] = useState('');
+  const [inputText, setInputText] = useState(draftText);
   const [patientNameInput, setPatientNameInput] = useState('Nuevo Paciente');
-  const [isDoctorMode, setIsDoctorMode] = useState(false);
+  const [isDoctorMode, setIsDoctorMode] = useState(initialMode === 'doctor');
   const [isProcessing, setIsProcessing] = useState(false);
   const chatEndRef = useRef<HTMLDivElement>(null);
+
+  useEffect(() => {
+    if (draftText) {
+      setInputText(draftText);
+    }
+  }, [draftText]);
+
+  useEffect(() => {
+    if (initialMode) {
+      setIsDoctorMode(initialMode === 'doctor');
+    }
+  }, [initialMode]);
 
   // Group messages by phone
   const phoneList = Array.from(new Set(messages.map(m => m.patientPhone)));
@@ -196,14 +214,20 @@ export const WhatsAppSimulator: React.FC<WhatsAppSimulatorProps> = ({
         <div className="flex-1 overflow-y-auto p-4 space-y-3 bg-[#0b141a]/95 min-h-[380px] lg:min-h-0">
           {activeMessages.length === 0 ? (
             <div className="h-full flex flex-col items-center justify-center text-center p-6 space-y-3">
-              <div className="w-12 h-12 rounded-full bg-emerald-500/10 text-emerald-400 flex items-center justify-center">
-                <MessageSquare className="w-6 h-6" />
+              <div className={`w-12 h-12 rounded-full flex items-center justify-center ${
+                isDoctorMode ? 'bg-teal-500/10 text-teal-400' : 'bg-emerald-500/10 text-emerald-400'
+              }`}>
+                {isDoctorMode ? <Shield className="w-6 h-6" /> : <MessageSquare className="w-6 h-6" />}
               </div>
               <p className="text-xs font-semibold text-slate-300">
-                Inicia la simulación escribiendo un mensaje como paciente.
+                {isDoctorMode
+                  ? `Canal Directo de WhatsApp con ${activePatient.name}`
+                  : "Inicia la simulación escribiendo un mensaje como paciente."}
               </p>
               <p className="text-[11px] text-slate-500 max-w-sm">
-                Ejemplo: "Hola, quisiera agendar un turno para hoy"
+                {isDoctorMode
+                  ? "Escribí indicaciones médicas, recordatorios de laboratorio o mensajes de control directamente al paciente."
+                  : 'Ejemplo: "Hola, quisiera agendar un turno para hoy"'}
               </p>
             </div>
           ) : (
