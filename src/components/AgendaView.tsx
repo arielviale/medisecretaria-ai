@@ -145,7 +145,7 @@ export const AgendaView: React.FC<AgendaViewProps> = ({
   return (
     <div className="space-y-6">
       {/* Top Bar Controls */}
-      <div className="glass-panel p-4 rounded-2xl flex flex-col md:flex-row items-center justify-between gap-4">
+      <div className="glass-panel p-4 rounded-2xl flex flex-col md:flex-row items-center justify-between gap-4 relative z-30">
         {/* Date Navigator */}
         <div className="flex items-center gap-3">
           <button
@@ -168,7 +168,12 @@ export const AgendaView: React.FC<AgendaViewProps> = ({
 
             {/* Custom Dark Calendar Popover */}
             {showCalendarPopover && (
-              <div className="absolute left-0 top-12 z-50 p-4 rounded-2xl bg-slate-900/95 border border-slate-700 shadow-2xl backdrop-blur-md w-72 text-xs animate-in fade-in zoom-in-95 duration-150">
+              <>
+                <div
+                  className="fixed inset-0 z-40 bg-transparent"
+                  onClick={() => setShowCalendarPopover(false)}
+                />
+                <div className="absolute left-0 top-12 z-[100] p-4 rounded-2xl bg-slate-900 border border-slate-700 shadow-2xl backdrop-blur-md w-72 text-xs animate-in fade-in zoom-in-95 duration-150">
                 {/* Month & Year Header */}
                 <div className="flex items-center justify-between mb-3 border-b border-slate-800 pb-2">
                   <button
@@ -255,8 +260,9 @@ export const AgendaView: React.FC<AgendaViewProps> = ({
                   </button>
                 </div>
               </div>
-            )}
-          </div>
+            </>
+          )}
+        </div>
 
           <button
             onClick={() => changeDate(1)}
