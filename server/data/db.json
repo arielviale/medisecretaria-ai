@@ -230,6 +230,22 @@
       "createdAt": "2026-08-10T01:52:01.420Z",
       "insuranceProvider": "OSER",
       "patientDni": "24507751"
+    },
+    {
+      "patientName": "Graciela  Gauna",
+      "patientPhone": "+543435186447",
+      "insuranceProvider": "OSDE",
+      "date": "2026-08-11",
+      "time": "11:00",
+      "status": "confirmed",
+      "reasonForVisit": "Consulta general, dolor de cabeza y fiebre.",
+      "triageSummary": {
+        "symptoms": "Consulta general, dolor de cabeza y fiebre.",
+        "duration": "Cargado en consultorio",
+        "urgencyLevel": "baja"
+      },
+      "id": "a_1786328175942",
+      "createdAt": "2026-08-10T02:16:15.942Z"
     }
   ],
   "clinicalRecords": [

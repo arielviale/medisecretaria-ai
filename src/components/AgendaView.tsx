@@ -1,5 +1,5 @@
 import React, { useState } from 'react';
-import { Calendar as CalendarIcon, Clock, User, Phone, CheckCircle2, XCircle, AlertCircle, Plus, Sparkles, MessageSquare, ChevronLeft, ChevronRight, FileText } from 'lucide-react';
+import { Calendar as CalendarIcon, Clock, User, Phone, CheckCircle2, XCircle, AlertCircle, Plus, Sparkles, MessageSquare, ChevronLeft, ChevronRight, FileText, ChevronDown } from 'lucide-react';
 import { Appointment, Patient, AppointmentStatus } from '../types';
 
 interface AgendaViewProps {
@@ -22,6 +22,8 @@ export const AgendaView: React.FC<AgendaViewProps> = ({
   const [selectedDate, setSelectedDate] = useState<string>(new Date().toISOString().split('T')[0]);
   const [showModal, setShowModal] = useState<boolean>(false);
   const [filterStatus, setFilterStatus] = useState<string>('all');
+  const [showCalendarPopover, setShowCalendarPopover] = useState<boolean>(false);
+  const [calendarMonthDate, setCalendarMonthDate] = useState<Date>(new Date());
 
   // Form states for manual booking
   const [newPatientName, setNewPatientName] = useState('');
@@ -29,6 +31,14 @@ export const AgendaView: React.FC<AgendaViewProps> = ({
   const [newInsurance, setNewInsurance] = useState('Particular');
   const [newTime, setNewTime] = useState('11:00');
   const [newReason, setNewReason] = useState('Consulta general');
+
+  // Dates set that have active (confirmed or attended) turnos
+  const turnosMap: Record<string, number> = {};
+  appointments.forEach(a => {
+    if (a.status !== 'cancelled') {
+      turnosMap[a.date] = (turnosMap[a.date] || 0) + 1;
+    }
+  });
 
   const filteredAppointments = appointments.filter(a => {
     const matchDate = a.date === selectedDate;
@@ -90,7 +100,46 @@ export const AgendaView: React.FC<AgendaViewProps> = ({
   const changeDate = (days: number) => {
     const current = new Date(selectedDate + 'T00:00:00');
     current.setDate(current.getDate() + days);
-    setSelectedDate(current.toISOString().split('T')[0]);
+    const newStr = current.toISOString().split('T')[0];
+    setSelectedDate(newStr);
+    setCalendarMonthDate(new Date(current));
+  };
+
+  // Calendar Grid Calculation
+  const viewYear = calendarMonthDate.getFullYear();
+  const viewMonth = calendarMonthDate.getMonth();
+  const firstDayIndex = new Date(viewYear, viewMonth, 1).getDay();
+  const adjustedFirstDay = (firstDayIndex === 0 ? 6 : firstDayIndex - 1);
+  const totalDaysInMonth = new Date(viewYear, viewMonth + 1, 0).getDate();
+  const prevMonthDaysCount = new Date(viewYear, viewMonth, 0).getDate();
+
+  const calendarGrid = [];
+  for (let i = adjustedFirstDay - 1; i >= 0; i--) {
+    const dayNum = prevMonthDaysCount - i;
+    const prevDate = new Date(viewYear, viewMonth - 1, dayNum);
+    const dateStr = prevDate.toISOString().split('T')[0];
+    calendarGrid.push({ dayNum, dateStr, isCurrentMonth: false });
+  }
+
+  for (let d = 1; d <= totalDaysInMonth; d++) {
+    const monthStr = String(viewMonth + 1).padStart(2, '0');
+    const dayStr = String(d).padStart(2, '0');
+    const dateStr = `${viewYear}-${monthStr}-${dayStr}`;
+    calendarGrid.push({ dayNum: d, dateStr, isCurrentMonth: true });
+  }
+
+  const remainingCells = (calendarGrid.length % 7 === 0) ? 0 : (7 - (calendarGrid.length % 7));
+  for (let d = 1; d <= remainingCells; d++) {
+    const nextDate = new Date(viewYear, viewMonth + 1, d);
+    const dateStr = nextDate.toISOString().split('T')[0];
+    calendarGrid.push({ dayNum: d, dateStr, isCurrentMonth: false });
+  }
+
+  const todayStr = new Date().toISOString().split('T')[0];
+
+  const formatDisplayDate = (dStr: string) => {
+    const [y, m, d] = dStr.split('-');
+    return `${d}/${m}/${y}`;
   };
 
   return (
@@ -106,14 +155,107 @@ export const AgendaView: React.FC<AgendaViewProps> = ({
             <ChevronLeft className="w-5 h-5" />
           </button>
           
-          <div className="flex items-center gap-2 px-4 py-2 rounded-xl bg-slate-900 border border-slate-800 text-sm font-bold text-white">
-            <CalendarIcon className="w-4 h-4 text-teal-400" />
-            <input
-              type="date"
-              value={selectedDate}
-              onChange={(e) => setSelectedDate(e.target.value)}
-              className="bg-transparent text-white font-semibold focus:outline-none cursor-pointer"
-            />
+          {/* Custom Interactive Calendar Button & Popover */}
+          <div className="relative">
+            <button
+              onClick={() => setShowCalendarPopover(!showCalendarPopover)}
+              className="flex items-center gap-2.5 px-4 py-2 rounded-xl bg-slate-900 border border-slate-800 hover:border-teal-500/40 text-sm font-bold text-white transition-all cursor-pointer shadow-sm"
+            >
+              <CalendarIcon className="w-4 h-4 text-teal-400" />
+              <span>{formatDisplayDate(selectedDate)}</span>
+              <ChevronDown className="w-3.5 h-3.5 text-slate-400 ml-1" />
+            </button>
+
+            {/* Custom Dark Calendar Popover */}
+            {showCalendarPopover && (
+              <div className="absolute left-0 top-12 z-50 p-4 rounded-2xl bg-slate-900/95 border border-slate-700 shadow-2xl backdrop-blur-md w-72 text-xs animate-in fade-in zoom-in-95 duration-150">
+                {/* Month & Year Header */}
+                <div className="flex items-center justify-between mb-3 border-b border-slate-800 pb-2">
+                  <button
+                    onClick={() => setCalendarMonthDate(new Date(viewYear, viewMonth - 1, 1))}
+                    className="p-1 rounded-lg hover:bg-slate-800 text-slate-300 transition-colors"
+                  >
+                    <ChevronLeft className="w-4 h-4" />
+                  </button>
+                  <span className="font-extrabold text-white capitalize text-sm">
+                    {calendarMonthDate.toLocaleString('es-AR', { month: 'long', year: 'numeric' })}
+                  </span>
+                  <button
+                    onClick={() => setCalendarMonthDate(new Date(viewYear, viewMonth + 1, 1))}
+                    className="p-1 rounded-lg hover:bg-slate-800 text-slate-300 transition-colors"
+                  >
+                    <ChevronRight className="w-4 h-4" />
+                  </button>
+                </div>
+
+                {/* Weekday Names */}
+                <div className="grid grid-cols-7 text-center font-bold text-[10px] text-slate-400 mb-2">
+                  <span>LU</span><span>MA</span><span>MI</span><span>JU</span><span>VI</span><span>SA</span><span>DO</span>
+                </div>
+
+                {/* Calendar Days Grid */}
+                <div className="grid grid-cols-7 gap-1 text-center font-semibold">
+                  {calendarGrid.map((item, idx) => {
+                    const isSelected = item.dateStr === selectedDate;
+                    const isToday = item.dateStr === todayStr;
+                    const turnosCount = turnosMap[item.dateStr] || 0;
+
+                    return (
+                      <button
+                        key={idx}
+                        disabled={!item.isCurrentMonth}
+                        onClick={() => {
+                          setSelectedDate(item.dateStr);
+                          setShowCalendarPopover(false);
+                        }}
+                        className={`h-9 flex flex-col items-center justify-center rounded-xl relative transition-all ${
+                          !item.isCurrentMonth
+                            ? 'text-slate-600 opacity-40 cursor-default'
+                            : isSelected
+                            ? 'bg-gradient-to-r from-teal-500 to-emerald-500 text-slate-950 font-extrabold shadow-md shadow-teal-500/30'
+                            : isToday
+                            ? 'bg-slate-800 text-teal-300 border border-teal-500/50 font-bold'
+                            : 'hover:bg-slate-800/80 text-slate-200'
+                        }`}
+                      >
+                        <span className="text-xs">{item.dayNum}</span>
+
+                        {/* Indicator Dot for Days with Active Turnos */}
+                        {turnosCount > 0 && item.isCurrentMonth && (
+                          <span
+                            className={`w-1.5 h-1.5 rounded-full absolute bottom-1 ${
+                              isSelected
+                                ? 'bg-slate-950'
+                                : 'bg-emerald-400 shadow-sm shadow-emerald-400/90 animate-pulse'
+                            }`}
+                            title={`${turnosCount} turno(s) agendado(s)`}
+                          />
+                        )}
+                      </button>
+                    );
+                  })}
+                </div>
+
+                {/* Legend & Quick Today Button */}
+                <div className="mt-3 pt-2 border-t border-slate-800 flex items-center justify-between text-[11px]">
+                  <div className="flex items-center gap-1.5 text-slate-300">
+                    <span className="w-2 h-2 rounded-full bg-emerald-400 inline-block shadow-sm shadow-emerald-400" />
+                    <span>Días con turnos</span>
+                  </div>
+                  <button
+                    onClick={() => {
+                      const today = new Date().toISOString().split('T')[0];
+                      setSelectedDate(today);
+                      setCalendarMonthDate(new Date());
+                      setShowCalendarPopover(false);
+                    }}
+                    className="text-teal-400 font-bold hover:underline"
+                  >
+                    Hoy
+                  </button>
+                </div>
+              </div>
+            )}
           </div>
 
           <button
@@ -124,7 +266,11 @@ export const AgendaView: React.FC<AgendaViewProps> = ({
           </button>
 
           <button
-            onClick={() => setSelectedDate(new Date().toISOString().split('T')[0])}
+            onClick={() => {
+              const today = new Date().toISOString().split('T')[0];
+              setSelectedDate(today);
+              setCalendarMonthDate(new Date());
+            }}
             className="px-3 py-2 text-xs font-semibold rounded-xl bg-teal-500/10 text-teal-300 border border-teal-500/20 hover:bg-teal-500/20 transition-all"
           >
             Hoy
