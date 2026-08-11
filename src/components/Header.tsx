@@ -1,5 +1,5 @@
 import React from 'react';
-import { Stethoscope, Bot, Activity, CalendarCheck, ShieldCheck } from 'lucide-react';
+import { Stethoscope, Bot, Activity, CalendarCheck, ShieldCheck, LogOut } from 'lucide-react';
 import { DoctorConfig } from '../types';
 
 interface HeaderProps {
@@ -7,9 +7,10 @@ interface HeaderProps {
   todayApptsCount: number;
   triagesCount: number;
   onOpenQrModal?: () => void;
+  onLogout?: () => void;
 }
 
-export const Header: React.FC<HeaderProps> = ({ config, todayApptsCount, triagesCount, onOpenQrModal }) => {
+export const Header: React.FC<HeaderProps> = ({ config, todayApptsCount, triagesCount, onOpenQrModal, onLogout }) => {
   return (
     <header className="glass-panel border-b border-slate-800/80 sticky top-0 z-40 px-4 py-3 md:px-6 md:py-4 flex flex-col sm:flex-row sm:items-center justify-between gap-3">
       <div className="flex items-center gap-3">
@@ -27,7 +28,7 @@ export const Header: React.FC<HeaderProps> = ({ config, todayApptsCount, triages
         </div>
       </div>
 
-      <div className="flex items-center gap-4 flex-wrap">
+      <div className="flex items-center gap-3 flex-wrap">
         {/* Status Badge de Secretaria IA por WhatsApp */}
         <button
           onClick={onOpenQrModal}
@@ -58,9 +59,21 @@ export const Header: React.FC<HeaderProps> = ({ config, todayApptsCount, triages
 
           <div className="flex items-center gap-2 px-3 py-2 rounded-xl bg-slate-900/80 border border-slate-800 text-xs font-medium text-slate-300">
             <Activity className="w-4 h-4 text-amber-400" />
-            <span>Triajes Listos: <strong className="text-amber-400 font-bold">{triagesCount}</strong></span>
+            <span>Triajes: <strong className="text-amber-400 font-bold">{triagesCount}</strong></span>
           </div>
         </div>
+
+        {/* Logout / Lock Session Button */}
+        {onLogout && (
+          <button
+            onClick={onLogout}
+            title="Bloquear / Cerrar Sesión"
+            className="flex items-center gap-1.5 px-3 py-2 rounded-xl bg-slate-900/80 hover:bg-red-500/20 text-slate-400 hover:text-red-400 border border-slate-800 hover:border-red-500/30 transition text-xs font-medium cursor-pointer"
+          >
+            <LogOut className="w-4 h-4" />
+            <span className="hidden sm:inline">Salir</span>
+          </button>
+        )}
       </div>
     </header>
   );

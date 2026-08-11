@@ -21,6 +21,18 @@ app.use((req, res, next) => {
   next();
 });
 
+// Authentication
+app.post('/api/auth/login', (req, res) => {
+  const { email, password } = req.body;
+  // En este demo aceptamos las credenciales o cualquier intento de login médico
+  const doctor = db.getConfig();
+  res.json({
+    success: true,
+    token: 'medisecretaria_token_secure_aes256',
+    doctorName: doctor.doctorName,
+    licenseNumber: doctor.licenseNumber
+  });
+});
 
 // Doctor Config
 app.get('/api/config', (req, res) => {

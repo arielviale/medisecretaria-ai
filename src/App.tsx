@@ -8,12 +8,14 @@ import { AiClinicalAssistant } from './components/AiClinicalAssistant';
 import { AnalyticsView } from './components/AnalyticsView';
 import { SettingsView } from './components/SettingsView';
 import { WhatsAppQrModal } from './components/WhatsAppQrModal';
+import { LoginView } from './components/LoginView';
 
 import { DoctorConfig, Patient, Appointment, ClinicalRecord, WhatsAppMessage, AppointmentStatus } from './types';
 
 export const App: React.FC = () => {
   const [activeTab, setActiveTab] = useState<TabType>('agenda');
   const [isQrModalOpen, setIsQrModalOpen] = useState<boolean>(false);
+  const [isAuthenticated, setIsAuthenticated] = useState<boolean>(() => localStorage.getItem('medi_auth') === 'true');
 
   // App Data States
   const [config, setConfig] = useState<DoctorConfig | null>(null);
@@ -187,6 +189,20 @@ export const App: React.FC = () => {
     setActiveTab('whatsapp');
   };
 
+  const handleLoginSuccess = () => {
+    localStorage.setItem('medi_auth', 'true');
+    setIsAuthenticated(true);
+  };
+
+  const handleLogout = () => {
+    localStorage.removeItem('medi_auth');
+    setIsAuthenticated(false);
+  };
+
+  if (!isAuthenticated) {
+    return <LoginView onLoginSuccess={handleLoginSuccess} />;
+  }
+
   if (loading) {
     return (
       <div className="min-h-screen bg-slate-950 text-slate-100 flex items-center justify-center">
@@ -241,6 +257,7 @@ export const App: React.FC = () => {
         todayApptsCount={todayApptsCount}
         triagesCount={triagesCount}
         onOpenQrModal={() => setIsQrModalOpen(true)}
+        onLogout={handleLogout}
       />
 
       <div className="flex-1 flex flex-col md:flex-row">
