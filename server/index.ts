@@ -1,7 +1,13 @@
 import express from 'express';
 import cors from 'cors';
+import fs from 'fs';
+import path from 'path';
+import { fileURLToPath } from 'url';
 import { db } from './db.js';
 import { aiSecretary } from './aiSecretary.js';
+
+const __filename = fileURLToPath(import.meta.url);
+const __dirname = path.dirname(__filename);
 
 const app = express();
 const PORT = process.env.PORT || 3001;
@@ -13,16 +19,6 @@ app.use(express.json());
 app.use((req, res, next) => {
   console.log(`[API] ${req.method} ${req.url}`);
   next();
-});
-
-// --- API ENDPOINTS ---
-
-app.get('/', (req, res) => {
-  res.json({
-    status: 'ok',
-    message: '⚡ MediSecretaria AI Server API running',
-    appUrl: 'http://localhost:5173'
-  });
 });
 
 
@@ -165,6 +161,24 @@ app.get('/api/stats', (req, res) => {
     insuranceData
   });
 });
+
+// --- SERVE FRONTEND STATIC FILES IN PRODUCTION ---
+const distPath = path.resolve(__dirname, '../dist');
+if (fs.existsSync(distPath)) {
+  app.use(express.static(distPath));
+  app.get('*', (req, res, next) => {
+    if (req.path.startsWith('/api')) return next();
+    res.sendFile(path.join(distPath, 'index.html'));
+  });
+} else {
+  app.get('/', (req, res) => {
+    res.json({
+      status: 'ok',
+      message: '⚡ MediSecretaria AI Server API running',
+      appUrl: 'http://localhost:5173'
+    });
+  });
+}
 
 app.listen(PORT, () => {
   console.log(`⚡ [MediSecretaria AI Server] corriendo exitosamente en el puerto ${PORT}`);

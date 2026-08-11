@@ -26,17 +26,27 @@ export const App: React.FC = () => {
   const [selectedPatientId, setSelectedPatientId] = useState<string>('');
   const [activeWhatsAppPhone, setActiveWhatsAppPhone] = useState<string>('+5491168124490');
   const [loading, setLoading] = useState<boolean>(true);
+  const [error, setError] = useState<string | null>(null);
 
   // Fetch initial data from backend API
   const fetchAllData = async () => {
     try {
+      setError(null);
+      const fetchJson = async (url: string) => {
+        const res = await fetch(url);
+        if (!res.ok) {
+          throw new Error(`HTTP ${res.status}: ${res.statusText || 'Error de conexión con el backend'}`);
+        }
+        return res.json();
+      };
+
       const [configRes, patientsRes, apptsRes, recordsRes, msgsRes, statsRes] = await Promise.all([
-        fetch('/api/config').then(r => r.json()),
-        fetch('/api/patients').then(r => r.json()),
-        fetch('/api/appointments').then(r => r.json()),
-        fetch('/api/clinical-records').then(r => r.json()),
-        fetch('/api/whatsapp/messages').then(r => r.json()),
-        fetch('/api/stats').then(r => r.json())
+        fetchJson('/api/config'),
+        fetchJson('/api/patients'),
+        fetchJson('/api/appointments'),
+        fetchJson('/api/clinical-records'),
+        fetchJson('/api/whatsapp/messages'),
+        fetchJson('/api/stats')
       ]);
 
       setConfig(configRes);
@@ -51,8 +61,9 @@ export const App: React.FC = () => {
       }
 
       setLoading(false);
-    } catch (err) {
+    } catch (err: any) {
       console.error("Error al cargar datos del backend:", err);
+      setError(err?.message || "No se pudo conectar con el servidor backend en http://localhost:3001");
       setLoading(false);
     }
   };
@@ -176,7 +187,7 @@ export const App: React.FC = () => {
     setActiveTab('whatsapp');
   };
 
-  if (loading || !config) {
+  if (loading) {
     return (
       <div className="min-h-screen bg-slate-950 text-slate-100 flex items-center justify-center">
         <div className="text-center space-y-3">
@@ -184,6 +195,36 @@ export const App: React.FC = () => {
             🩺
           </div>
           <p className="text-sm font-bold text-slate-300">Cargando MediSecretaria AI Commercial Pro...</p>
+        </div>
+      </div>
+    );
+  }
+
+  if (error || !config) {
+    return (
+      <div className="min-h-screen bg-slate-950 text-slate-100 flex items-center justify-center p-4">
+        <div className="max-w-md w-full bg-slate-900 border border-red-500/30 rounded-2xl p-6 text-center space-y-4 shadow-xl">
+          <div className="w-12 h-12 rounded-2xl bg-red-500/20 text-red-400 flex items-center justify-center mx-auto text-xl font-bold">
+            ⚠️
+          </div>
+          <h2 className="text-lg font-bold text-white">Error de conexión con el Backend</h2>
+          <p className="text-sm text-slate-400">
+            {error || "El servidor backend no entregó la configuración esperada."}
+          </p>
+          <div className="bg-slate-950 p-3 rounded-lg text-left text-xs font-mono text-slate-300 border border-slate-800">
+            <p className="text-slate-400 mb-1">// Para resolverlo, ejecuta en la terminal:</p>
+            <p className="text-teal-400 font-bold">npm run start</p>
+            <p className="text-slate-400 mt-1 text-[11px]">Esto iniciará tanto el Frontend Vite como el Backend Express en el puerto 3001.</p>
+          </div>
+          <button
+            onClick={() => {
+              setLoading(true);
+              fetchAllData();
+            }}
+            className="w-full py-2.5 px-4 bg-teal-500 hover:bg-teal-400 text-slate-950 font-bold rounded-xl transition text-sm"
+          >
+            Reintentar Conexión
+          </button>
         </div>
       </div>
     );
