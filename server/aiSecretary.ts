@@ -49,6 +49,7 @@ export class AISecretaryEngine {
   ): Promise<string> {
     const config = db.getConfig();
     const textLower = incomingText.toLowerCase();
+    const availableSlots = this.getAvailableSlotsForToday();
 
     // Obtener turnos existentes del paciente si los hay
     const existingPatient = db.getPatientByPhone(phone);
@@ -82,15 +83,27 @@ export class AISecretaryEngine {
     }
 
     // CASO 3: Selección de Horario o Respuesta de Confirmación
-    const timeMatch = incomingText.match(/(\d{1,2})[:.]?(\d{2})?\s*(hs|hrs|horas)?/i);
-    const selectedSlotTime = this.extractTimeFromText(incomingText);
-
-    // Revisar si en los últimos 3 mensajes de la secretaria le habíamos ofrecido horarios
     const lastAssistantMsg = [...history].reverse().find(m => m.sender === 'assistant');
-    const offeredSlots = lastAssistantMsg?.text.includes('disponibles') || lastAssistantMsg?.text.includes('horarios');
+    const offeredSlots = lastAssistantMsg?.text.includes('disponibles') || lastAssistantMsg?.text.includes('horarios') || lastAssistantMsg?.text.includes('cómodo');
 
-    if ((selectedSlotTime || timeMatch) && offeredSlots) {
-      const timeToBook = selectedSlotTime || "10:30";
+    const requestedTime = this.extractRequestedTime(incomingText);
+
+    if (requestedTime && offeredSlots) {
+      if (!requestedTime.isValidFormat) {
+        return `⚠️ El horario *"${requestedTime.timeStr}"* no es una hora válida de consulta.\n\nPor favor, elegí uno de los horarios disponibles para la jornada de hoy:\n${availableSlots.map(s => `• *${s} hs*`).join('\n')}`;
+      }
+
+      // Buscar si coincide exactamente con un horario libre
+      const matchedSlot = availableSlots.find(slot => 
+        slot === requestedTime.timeStr || 
+        (requestedTime.timeStr.length === 2 && slot.startsWith(requestedTime.timeStr))
+      );
+
+      if (!matchedSlot) {
+        return `⚠️ El horario de las *${requestedTime.timeStr} hs* no se encuentra disponible hoy.\n\nLos horarios disponibles son:\n${availableSlots.map(s => `• *${s} hs*`).join('\n')}\n\n¿Qué horario de la lista te queda mejor?`;
+      }
+
+      const timeToBook = matchedSlot;
       
       // Buscar o crear paciente
       let patient = db.getPatientByPhone(phone);
@@ -173,17 +186,33 @@ export class AISecretaryEngine {
     }
 
     // CASO 5: Saludo inicial o Consulta de Disponibilidad de Turno (Flujo por Defecto)
-    const availableSlots = this.getAvailableSlotsForToday();
-
     return `¡Hola ${name || ''}! 👋 Soy la Secretaria Virtual del *${config.doctorName}* (${config.specialty}).\n\nCon gusto te ayudo a agendar tu consulta.\n\nHorarios disponibles para la jornada de hoy:\n${availableSlots.map(s => `• *${s} hs*`).join('\n')}\n\n¿Qué horario te queda más cómodo? (O podés preguntarme por obras sociales, dirección o valores).`;
   }
 
-  private extractTimeFromText(text: string): string | null {
-    if (text.includes('10:30') || text.includes('10 y media') || text.includes('10 y 30')) return '10:30';
-    if (text.includes('11:30') || text.includes('11 y media')) return '11:30';
-    if (text.includes('14:00') || text.includes('2 de la tarde') || text.includes('14 hs')) return '14:00';
-    if (text.includes('15:00') || text.includes('3 de la tarde') || text.includes('15 hs')) return '15:00';
-    if (text.includes('16:30') || text.includes('4 y media') || text.includes('16 y 30')) return '16:30';
+  private extractRequestedTime(text: string): { timeStr: string; isValidFormat: boolean } | null {
+    const textLower = text.toLowerCase();
+    
+    if (textLower.includes('10 y media') || textLower.includes('10 y 30')) return { timeStr: '10:30', isValidFormat: true };
+    if (textLower.includes('11 y media') || textLower.includes('11 y 30')) return { timeStr: '11:30', isValidFormat: true };
+    if (textLower.includes('2 de la tarde') || textLower.includes('14 y media')) return { timeStr: '14:00', isValidFormat: true };
+    if (textLower.includes('3 de la tarde')) return { timeStr: '15:00', isValidFormat: true };
+    if (textLower.includes('4 y media') || textLower.includes('16 y 30')) return { timeStr: '16:30', isValidFormat: true };
+
+    const match = text.match(/(\d{1,2})[:.](\d{2})/) || text.match(/\b(\d{1,2})\s*(hs|hrs|horas)?\b/i);
+    if (match) {
+      const hours = parseInt(match[1], 10);
+      const minutes = match[2] && match[2].length === 2 ? parseInt(match[2], 10) : 0;
+      
+      if (hours >= 0 && hours < 24 && minutes >= 0 && minutes < 60) {
+        const formattedH = hours.toString().padStart(2, '0');
+        const formattedM = minutes.toString().padStart(2, '0');
+        return { timeStr: `${formattedH}:${formattedM}`, isValidFormat: true };
+      } else {
+        const rawTime = match[0];
+        return { timeStr: rawTime, isValidFormat: false };
+      }
+    }
+
     return null;
   }
 
