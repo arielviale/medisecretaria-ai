@@ -188,6 +188,76 @@ export const PatientMedicalRecord: React.FC<PatientMedicalRecordProps> = ({
     doc.save(`Receta_${activePatient.name.replace(/\s+/g, '_')}_${new Date().toISOString().split('T')[0]}.pdf`);
   };
 
+  const exportFullHistoryPDF = () => {
+    if (!activePatient) return;
+    const doc = new jsPDF();
+
+    // Header
+    doc.setFillColor(15, 23, 42);
+    doc.rect(0, 0, 210, 40, 'F');
+    doc.setTextColor(255, 255, 255);
+    doc.setFont('helvetica', 'bold');
+    doc.setFontSize(16);
+    doc.text(`HISTORIA CLINICA - ${config.doctorName.toUpperCase()}`, 15, 18);
+    doc.setFontSize(10);
+    doc.setFont('helvetica', 'normal');
+    doc.text(`${config.specialty} | M.N. ${config.licenseNumber}`, 15, 26);
+    doc.text(`Fecha Emisión: ${new Date().toLocaleDateString('es-AR')}`, 15, 33);
+
+    // Patient Info
+    doc.setDrawColor(203, 213, 225);
+    doc.setFillColor(248, 250, 252);
+    doc.roundedRect(15, 48, 180, 32, 3, 3, 'FD');
+    doc.setTextColor(15, 23, 42);
+    doc.setFontSize(11);
+    doc.setFont('helvetica', 'bold');
+    doc.text(`Paciente: ${activePatient.name}`, 20, 56);
+    doc.text(`DNI: ${activePatient.dni || "N/A"}`, 120, 56);
+    doc.setFont('helvetica', 'normal');
+    doc.text(`Cobertura: ${activePatient.insuranceProvider} (${activePatient.insuranceNumber || "-"})`, 20, 63);
+    doc.text(`Tel: ${activePatient.phone}`, 120, 63);
+    doc.text(`Alergias: ${activePatient.allergies || "Sin alergias declaradas"}`, 20, 70);
+
+    let yPos = 90;
+    doc.setFont('helvetica', 'bold');
+    doc.setFontSize(12);
+    doc.setTextColor(13, 148, 136);
+    doc.text("REGISTRO EVOLUTIVO CLINICO", 15, yPos);
+    doc.line(15, yPos + 2, 195, yPos + 2);
+    yPos += 10;
+
+    if (patientRecords.length === 0) {
+      doc.setFont('helvetica', 'italic');
+      doc.setFontSize(10);
+      doc.setTextColor(100);
+      doc.text("Sin consultas registradas hasta la fecha.", 20, yPos);
+    } else {
+      patientRecords.forEach((r, idx) => {
+        if (yPos > 240) {
+          doc.addPage();
+          yPos = 20;
+        }
+        doc.setFont('helvetica', 'bold');
+        doc.setFontSize(11);
+        doc.setTextColor(15, 23, 42);
+        doc.text(`${idx + 1}. Fecha: ${r.date} - Diagnóstico: ${r.diagnosis}`, 20, yPos);
+        yPos += 6;
+        doc.setFont('helvetica', 'normal');
+        doc.setFontSize(10);
+        doc.setTextColor(71, 85, 105);
+        if (r.subjective) { doc.text(`   Anamnesis: ${r.subjective}`, 20, yPos); yPos += 6; }
+        if (r.objective) { doc.text(`   Examen Físico: ${r.objective}`, 20, yPos); yPos += 6; }
+        if (r.prescriptions && r.prescriptions.length > 0) {
+          doc.text(`   Prescripción: ${r.prescriptions.map(p => p.medication + ' (' + p.dosage + ')').join(', ')}`, 20, yPos);
+          yPos += 6;
+        }
+        yPos += 6;
+      });
+    }
+
+    doc.save(`HistoriaClinica_${activePatient.name.replace(/\s+/g, '_')}.pdf`);
+  };
+
   return (
     <div className="grid grid-cols-1 lg:grid-cols-12 gap-6">
       {/* Left Patient Selector List */}
@@ -271,7 +341,14 @@ export const PatientMedicalRecord: React.FC<PatientMedicalRecordProps> = ({
                 </div>
               </div>
 
-              <div className="flex items-center gap-2 self-end md:self-center">
+              <div className="flex items-center gap-2 self-end md:self-center flex-wrap">
+                <button
+                  onClick={exportFullHistoryPDF}
+                  className="flex items-center gap-1.5 px-3 py-2 rounded-xl bg-slate-900 hover:bg-slate-800 text-teal-300 border border-slate-700 font-semibold text-xs transition-all"
+                  title="Exportar Historia Clínica Completa en PDF"
+                >
+                  <Download className="w-4 h-4 text-teal-400" /> Exportar HC PDF
+                </button>
                 <button
                   onClick={() => setShowNewRecordForm(!showNewRecordForm)}
                   className="flex items-center gap-2 px-4 py-2 rounded-xl bg-gradient-to-r from-teal-500 to-emerald-500 text-slate-950 font-bold text-xs shadow-md shadow-teal-500/20 hover:from-teal-400 hover:to-emerald-400 transition-all"

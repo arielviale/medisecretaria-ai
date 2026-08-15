@@ -17,6 +17,7 @@ export const AiClinicalAssistant: React.FC<AiClinicalAssistantProps> = ({
 }) => {
   const [dictationText, setDictationText] = useState('');
   const [isSynthesizing, setIsSynthesizing] = useState(false);
+  const [isListening, setIsListening] = useState(false);
   const [soapOutput, setSoapOutput] = useState<{
     subjective: string;
     objective: string;
@@ -30,6 +31,52 @@ export const AiClinicalAssistant: React.FC<AiClinicalAssistantProps> = ({
 
   const selectedPatient = patients.find(p => p.id === selectedPatientId) || patients[0];
   const patientAppt = appointments.find(a => a.patientId === selectedPatient?.id);
+
+  const handleToggleListening = () => {
+    const SpeechRecognition = (window as any).SpeechRecognition || (window as any).webkitSpeechRecognition;
+    if (!SpeechRecognition) {
+      alert("Tu navegador no soporta reconocimiento de voz directo. Podés usar la función de carga de ejemplo o escribir las notas.");
+      return;
+    }
+
+    if (isListening) {
+      setIsListening(false);
+      return;
+    }
+
+    try {
+      const recognition = new SpeechRecognition();
+      recognition.lang = 'es-AR';
+      recognition.continuous = true;
+      recognition.interimResults = true;
+
+      recognition.onstart = () => {
+        setIsListening(true);
+      };
+
+      recognition.onresult = (event: any) => {
+        let transcript = '';
+        for (let i = event.resultIndex; i < event.results.length; i++) {
+          transcript += event.results[i][0].transcript;
+        }
+        setDictationText(prev => prev ? prev + " " + transcript : transcript);
+      };
+
+      recognition.onerror = (event: any) => {
+        console.error("Speech recognition error", event.error);
+        setIsListening(false);
+      };
+
+      recognition.onend = () => {
+        setIsListening(false);
+      };
+
+      recognition.start();
+    } catch (e) {
+      console.error("Error al iniciar dictado:", e);
+      setIsListening(false);
+    }
+  };
 
   const handleSynthesize = () => {
     if (!dictationText.trim()) return;
@@ -115,13 +162,28 @@ export const AiClinicalAssistant: React.FC<AiClinicalAssistantProps> = ({
             />
           </div>
 
-          <div className="flex items-center justify-between">
-            <button
-              onClick={() => setDictationText("Paciente consulta por cefalea pulsátil holocraneana de 48 hs. TA en consultorio 140/90. Auscultación sin soplos. Ajusto Enalapril a 20mg diarios y solicito mapa de presión 24h.")}
-              className="text-xs text-teal-400 hover:underline font-semibold"
-            >
-              Cargar ejemplo clínico
-            </button>
+          <div className="flex items-center justify-between flex-wrap gap-2">
+            <div className="flex items-center gap-2">
+              <button
+                type="button"
+                onClick={handleToggleListening}
+                className={`flex items-center gap-1.5 px-3 py-1.5 rounded-xl text-xs font-bold transition-all border ${
+                  isListening
+                    ? 'bg-rose-500/20 text-rose-300 border-rose-500/40 animate-pulse'
+                    : 'bg-slate-900 text-teal-300 border-slate-700 hover:bg-slate-800'
+                }`}
+              >
+                <Mic className={`w-3.5 h-3.5 ${isListening ? 'text-rose-400 animate-spin' : 'text-teal-400'}`} />
+                <span>{isListening ? 'Escuchando Voz...' : 'Dictar por Micrófono'}</span>
+              </button>
+
+              <button
+                onClick={() => setDictationText("Paciente consulta por cefalea pulsátil holocraneana de 48 hs. TA en consultorio 140/90. Auscultación sin soplos. Ajusto Enalapril a 20mg diarios y solicito mapa de presión 24h.")}
+                className="text-xs text-teal-400 hover:underline font-semibold"
+              >
+                Cargar ejemplo
+              </button>
+            </div>
 
             <button
               onClick={handleSynthesize}
