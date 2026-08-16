@@ -167,11 +167,10 @@ export const AiClinicalAssistant: React.FC<AiClinicalAssistantProps> = ({
               <button
                 type="button"
                 onClick={handleToggleListening}
-                className={`flex items-center gap-1.5 px-3 py-1.5 rounded-xl text-xs font-bold transition-all border ${
-                  isListening
-                    ? 'bg-rose-500/20 text-rose-300 border-rose-500/40 animate-pulse'
-                    : 'bg-slate-900 text-teal-300 border-slate-700 hover:bg-slate-800'
-                }`}
+                className={`flex items-center gap-1.5 px-3 py-1.5 rounded-xl text-xs font-bold transition-all border ${isListening
+                  ? 'bg-rose-500/20 text-rose-300 border-rose-500/40 animate-pulse'
+                  : 'bg-slate-900 text-teal-300 border-slate-700 hover:bg-slate-800'
+                  }`}
               >
                 <Mic className={`w-3.5 h-3.5 ${isListening ? 'text-rose-400 animate-spin' : 'text-teal-400'}`} />
                 <span>{isListening ? 'Escuchando Voz...' : 'Dictar por Micrófono'}</span>
