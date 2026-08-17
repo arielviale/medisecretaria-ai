@@ -1,5 +1,5 @@
 import React from 'react';
-import { Stethoscope, Bot, Activity, CalendarCheck, ShieldCheck, LogOut } from 'lucide-react';
+import { Stethoscope, Bot, Activity, CalendarCheck, ShieldCheck, LogOut, RotateCcw } from 'lucide-react';
 import { DoctorConfig } from '../types';
 
 interface HeaderProps {
@@ -8,9 +8,10 @@ interface HeaderProps {
   triagesCount: number;
   onOpenQrModal?: () => void;
   onLogout?: () => void;
+  onResetDemo?: () => void;
 }
 
-export const Header: React.FC<HeaderProps> = ({ config, todayApptsCount, triagesCount, onOpenQrModal, onLogout }) => {
+export const Header: React.FC<HeaderProps> = ({ config, todayApptsCount, triagesCount, onOpenQrModal, onLogout, onResetDemo }) => {
   return (
     <header className="glass-panel border-b border-slate-800/80 sticky top-0 z-40 px-4 py-3 md:px-6 md:py-4 flex flex-col sm:flex-row sm:items-center justify-between gap-3">
       <div className="flex items-center gap-3">
@@ -62,6 +63,18 @@ export const Header: React.FC<HeaderProps> = ({ config, todayApptsCount, triages
             <span>Triajes: <strong className="text-amber-400 font-bold">{triagesCount}</strong></span>
           </div>
         </div>
+
+        {/* Reiniciar Demo Button */}
+        {onResetDemo && (
+          <button
+            onClick={onResetDemo}
+            title="Borrar datos de prueba y restablecer estado inicial"
+            className="flex items-center gap-1.5 px-3 py-2 rounded-xl bg-amber-500/10 hover:bg-amber-500/20 text-amber-300 border border-amber-500/30 hover:border-amber-500/50 transition text-xs font-bold cursor-pointer"
+          >
+            <RotateCcw className="w-3.5 h-3.5" />
+            <span className="hidden md:inline">Reiniciar Demo</span>
+          </button>
+        )}
 
         {/* Logout / Lock Session Button */}
         {onLogout && (

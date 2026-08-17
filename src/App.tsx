@@ -176,6 +176,23 @@ export const App: React.FC = () => {
     }
   };
 
+  // Reset demo data to factory defaults
+  const handleResetDemo = async () => {
+    if (window.confirm("¿Estás seguro de que deseas reiniciar todos los turnos, conversaciones e historias clínicas de prueba a su estado inicial de fábrica?")) {
+      try {
+        setLoading(true);
+        const res = await fetch('/api/reset-demo', { method: 'POST' });
+        if (res.ok) {
+          await fetchAllData();
+        }
+      } catch (err) {
+        console.error("Error al reiniciar datos demo:", err);
+      } finally {
+        setLoading(false);
+      }
+    }
+  };
+
   const [draftWhatsAppText, setDraftWhatsAppText] = useState<string>('');
   const [whatsappInitialMode, setWhatsappInitialMode] = useState<'patient' | 'doctor'>('doctor');
 
@@ -263,6 +280,7 @@ export const App: React.FC = () => {
         triagesCount={triagesCount}
         onOpenQrModal={() => setIsQrModalOpen(true)}
         onLogout={handleLogout}
+        onResetDemo={handleResetDemo}
       />
 
       <div className="flex-1 flex flex-col md:flex-row">
@@ -333,6 +351,7 @@ export const App: React.FC = () => {
               config={config}
               onSaveConfig={handleSaveConfig}
               onOpenQrModal={() => setIsQrModalOpen(true)}
+              onResetDemo={handleResetDemo}
             />
           )}
         </main>

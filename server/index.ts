@@ -44,6 +44,12 @@ app.post('/api/config', (req, res) => {
   res.json(updated);
 });
 
+// Reset Demo Data
+app.post('/api/reset-demo', (req, res) => {
+  const resetDb = db.resetData();
+  res.json({ success: true, message: "Datos de demo reiniciados exitosamente.", data: resetDb });
+});
+
 // Patients
 app.get('/api/patients', (req, res) => {
   res.json(db.getPatients());

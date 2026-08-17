@@ -6,9 +6,10 @@ interface SettingsViewProps {
   config: DoctorConfig;
   onSaveConfig: (updated: DoctorConfig) => void;
   onOpenQrModal?: () => void;
+  onResetDemo?: () => void;
 }
 
-export const SettingsView: React.FC<SettingsViewProps> = ({ config, onSaveConfig, onOpenQrModal }) => {
+export const SettingsView: React.FC<SettingsViewProps> = ({ config, onSaveConfig, onOpenQrModal, onResetDemo }) => {
   const [formData, setFormData] = useState<DoctorConfig>(config);
   const [saved, setSaved] = useState(false);
   const [newInsurance, setNewInsurance] = useState('');
@@ -277,6 +278,29 @@ export const SettingsView: React.FC<SettingsViewProps> = ({ config, onSaveConfig
           )}
         </div>
       </div>
+
+      {/* Reset Demo Data Panel */}
+      {onResetDemo && (
+        <div className="glass-panel p-6 rounded-3xl border border-rose-500/30 bg-rose-950/10 space-y-4">
+          <div className="flex flex-col sm:flex-row items-start sm:items-center justify-between gap-4">
+            <div>
+              <h3 className="text-sm font-bold text-rose-300 flex items-center gap-2">
+                ⚠️ Entorno de Demostración & Pruebas
+              </h3>
+              <p className="text-[11px] text-slate-400 mt-1">
+                Restablece todos los turnos agendados, conversaciones de WhatsApp e historias clínicas al estado inicial limpio de fábrica.
+              </p>
+            </div>
+            <button
+              type="button"
+              onClick={onResetDemo}
+              className="px-4 py-2.5 rounded-xl bg-rose-500/20 hover:bg-rose-500/30 text-rose-300 border border-rose-500/40 hover:border-rose-500 font-bold text-xs transition-all shrink-0 cursor-pointer"
+            >
+              🗑️ Restablecer Todos los Datos de Prueba
+            </button>
+          </div>
+        </div>
+      )}
 
       <div className="flex justify-end pt-2">
         <button

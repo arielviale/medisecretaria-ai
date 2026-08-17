@@ -299,6 +299,12 @@ class Database {
     fs.writeFileSync(DB_FILE, JSON.stringify(this.db, null, 2), 'utf-8');
   }
 
+  public resetData(): DatabaseSchema {
+    this.db = this.getDefaultData();
+    this.save();
+    return this.db;
+  }
+
   // Getters
   public getConfig(): DoctorConfig {
     return this.db.doctorConfig;
