@@ -30,8 +30,8 @@ export const App: React.FC = () => {
   const [loading, setLoading] = useState<boolean>(true);
   const [error, setError] = useState<string | null>(null);
 
-  // Fetch initial data from backend API
-  const fetchAllData = async () => {
+  // Fetch initial data from backend API with automatic retry
+  const fetchAllData = async (retries = 3) => {
     try {
       setError(null);
       const fetchJson = async (url: string) => {
@@ -64,8 +64,13 @@ export const App: React.FC = () => {
 
       setLoading(false);
     } catch (err: any) {
-      console.error("Error al cargar datos del backend:", err);
-      setError(err?.message || "No se pudo conectar con el servidor backend en http://localhost:3001");
+      console.error("Error al cargar datos del backend, intentos restantes:", retries, err);
+      if (retries > 1) {
+        // Reintentar en 1.5 segundos (útil cuando el servidor en Render se está despertando)
+        await new Promise(r => setTimeout(r, 1500));
+        return fetchAllData(retries - 1);
+      }
+      setError(err?.message || "No se pudo conectar con el servidor backend.");
       setLoading(false);
     }
   };
