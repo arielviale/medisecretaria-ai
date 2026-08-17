@@ -1,6 +1,6 @@
 services:
   - type: web
-    name: medisecretaria-ai
+    name: medisecretaria-viale
     env: node
     buildCommand: npm install && npm run build
     startCommand: npm start
