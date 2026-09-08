@@ -17,7 +17,7 @@ const defaultConfig: DoctorConfig = {
   specialty: "Clínica Médica, Evaluación y Tratamiento del Dolor",
   licenseNumber: "MP 10906",
   consultoryAddress: "3 de Febrero 533, E3109 Viale, Entre Ríos",
-  consultoryPhone: "+54 343 000-0000",
+  consultoryPhone: "+54 9 343 425-7920",
   workDays: [1, 2, 3, 4, 5], // Lunes a Viernes
   startTime: "09:00",
   endTime: "17:00",
@@ -216,7 +216,7 @@ const initialWhatsAppMessages: WhatsAppMessage[] = [
     patientPhone: "+5491168124490",
     patientName: "Roberto Fernández",
     sender: "assistant",
-    text: "¡Hola Roberto! 👋 Soy la Secretaria Virtual del Dr. Carlos Mendoza. Con gusto te ayudo a agendar tu turno.\n\nPara hoy tengo disponibles los siguientes horarios:\n• 10:30 hs\n• 14:00 hs\n• 16:30 hs\n\n¿Cuál te queda más conveniente?",
+    text: "¡Hola Roberto! 👋 Soy la Secretaria Virtual del Dr. Mauro González. Con gusto te ayudo a agendar tu turno.\n\nPara hoy tengo disponibles los siguientes horarios:\n• 10:30 hs\n• 14:00 hs\n• 16:30 hs\n\n¿Cuál te queda más conveniente?",
     timestamp: new Date(Date.now() - 7400000).toISOString(),
     intent: "offer_slots"
   },
@@ -234,7 +234,7 @@ const initialWhatsAppMessages: WhatsAppMessage[] = [
     patientPhone: "+5491168124490",
     patientName: "Roberto Fernández",
     sender: "assistant",
-    text: "Excelente. Para completar la reserva y dejarle al Dr. Mendoza tu ficha lista, ¿podrías indicarme brevemente el motivo de tu consulta y si tenés síntomas (fiebre, dolor, etc.) y tu obra social?",
+    text: "Excelente. Para completar la reserva y dejarle al Dr. González tu ficha lista, ¿podrías indicarme brevemente el motivo de tu consulta y si tenés síntomas (fiebre, dolor, etc.) y tu obra social?",
     timestamp: new Date(Date.now() - 7280000).toISOString(),
     intent: "request_triage"
   },
@@ -252,7 +252,7 @@ const initialWhatsAppMessages: WhatsAppMessage[] = [
     patientPhone: "+5491168124490",
     patientName: "Roberto Fernández",
     sender: "assistant",
-    text: "¡Listo Roberto! Quedaste agendado para hoy a las 10:30 hs con el Dr. Carlos Mendoza en Av. Corrientes 1450, 4° B.\n\nLe informé al Dr. sobre tus síntomas para que tenga tu ficha lista al ingresar. Te esperamos 5 minutos antes.",
+    text: "¡Listo Roberto! Quedaste agendado para hoy a las 10:30 hs con el Dr. Mauro González en 3 de Febrero 533, Viale.\n\nLe informé al Dr. sobre tus síntomas para que tenga tu ficha lista al ingresar. Te esperamos 5 minutos antes.",
     timestamp: new Date(Date.now() - 7180000).toISOString(),
     intent: "confirm_booking"
   }
