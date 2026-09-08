@@ -21,6 +21,15 @@ app.use((req, res, next) => {
   next();
 });
 
+// Healthcheck endpoint (para monitoreo y keep-alive de Render)
+app.get('/api/health', (req, res) => {
+  res.status(200).json({
+    status: 'ok',
+    uptime: Math.floor(process.uptime()),
+    timestamp: new Date().toISOString()
+  });
+});
+
 // Authentication
 app.post('/api/auth/login', (req, res) => {
   const { email, password } = req.body;
@@ -200,4 +209,26 @@ if (fs.existsSync(distPath)) {
 
 app.listen(PORT, () => {
   console.log(`⚡ [MediSecretaria AI Server] corriendo exitosamente en el puerto ${PORT}`);
+
+  // Keep-Alive automático para Render (evita que el servidor gratuito se duerma tras 15 min)
+  const targetUrl =
+    process.env.RENDER_EXTERNAL_URL ||
+    process.env.APP_URL ||
+    (process.env.NODE_ENV === 'production' ? 'https://medisecretaria-viale.onrender.com' : null);
+
+  if (targetUrl) {
+    const PING_INTERVAL_MS = 10 * 60 * 1000; // Cada 10 minutos (Render duerme a los 15)
+    const cleanUrl = targetUrl.replace(/\/$/, '');
+    console.log(`📡 [Keep-Alive] Activado auto-ping preventivo cada 10 min a: ${cleanUrl}/api/health`);
+
+    setInterval(async () => {
+      try {
+        const pingUrl = `${cleanUrl}/api/health`;
+        const response = await fetch(pingUrl);
+        console.log(`💓 [Keep-Alive] Ping exitoso a Render (${response.status}) - ${new Date().toLocaleTimeString()}`);
+      } catch (err: any) {
+        console.warn(`⚠️ [Keep-Alive] No se pudo completar el ping:`, err.message);
+      }
+    }, PING_INTERVAL_MS);
+  }
 });

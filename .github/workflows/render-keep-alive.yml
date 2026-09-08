@@ -1,0 +1,22 @@
+name: Render Keep Alive
+
+on:
+  schedule:
+    # Se ejecuta cada 14 minutos para evitar que el Free Tier de Render (15 min) se suspenda
+    - cron: '*/14 * * * *'
+  workflow_dispatch: # Permite ejecutar el ping manualmente desde la pestaña Actions en GitHub
+
+jobs:
+  keep-alive:
+    runs-on: ubuntu-latest
+    steps:
+      - name: Ping MediSecretaria AI en Render
+        run: |
+          echo "Pinging https://medisecretaria-viale.onrender.com/api/health ..."
+          STATUS=$(curl -s -o /dev/null -w "%{http_code}" https://medisecretaria-viale.onrender.com/api/health || true)
+          echo "HTTP Status: $STATUS"
+          if [ "$STATUS" -ge 200 ] && [ "$STATUS" -lt 400 ]; then
+            echo "✅ Servidor activo y respondiendo."
+          else
+            echo "⚠️ El servidor respondió con estado $STATUS o tardó en despertar."
+          fi
