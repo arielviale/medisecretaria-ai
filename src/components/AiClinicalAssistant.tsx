@@ -265,7 +265,8 @@ export const AiClinicalAssistant: React.FC<AiClinicalAssistantProps> = ({
 
   const handleGenerateFollowUpMsg = () => {
     if (!selectedPatient) return;
-    const msg = `Hola ${selectedPatient.name}! 👋 Te habla la Secretaria del Dr. ${config.doctorName}. Te escribimos para recordarte que tenías pendiente realizar el control de análisis de laboratorio. ¿Cómo te venís sintiendo? Si querés podés responder este mensaje para agendar un turno de revisión.`;
+    const docTitle = config.doctorName.startsWith('Dr') ? config.doctorName : `Dr. ${config.doctorName}`;
+    const msg = `Hola ${selectedPatient.name}! 👋 Te habla la Secretaria del ${docTitle}. Te escribimos para recordarte que tenías pendiente realizar el control de análisis de laboratorio. ¿Cómo te venís sintiendo? Si querés podés responder este mensaje para agendar un turno de revisión.`;
     onSendWhatsApp(selectedPatient.phone, msg, 'doctor');
   };
 

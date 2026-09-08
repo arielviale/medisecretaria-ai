@@ -22,7 +22,7 @@ export const Header: React.FC<HeaderProps> = ({ config, todayApptsCount, triages
           <div className="flex items-center gap-2">
             <h1 className="text-base md:text-xl font-extrabold text-white tracking-tight">{config.doctorName}</h1>
             <span className="inline-flex items-center gap-1 text-[10px] md:text-xs font-semibold px-2 py-0.5 rounded-full bg-emerald-500/10 text-emerald-400 border border-emerald-500/20">
-              <ShieldCheck className="w-3 h-3 md:w-3.5 md:h-3.5" /> MN: {config.licenseNumber}
+              <ShieldCheck className="w-3 h-3 md:w-3.5 md:h-3.5" /> {config.licenseNumber.startsWith('M') ? config.licenseNumber : `MN: ${config.licenseNumber}`}
             </span>
           </div>
           <p className="text-[11px] md:text-xs text-slate-400 font-medium truncate">{config.specialty} • {config.consultoryAddress}</p>

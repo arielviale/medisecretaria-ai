@@ -13,11 +13,11 @@ interface DatabaseSchema {
 const DB_FILE = path.resolve(process.cwd(), 'server', 'data', 'db.json');
 
 const defaultConfig: DoctorConfig = {
-  doctorName: "Dr. Carlos E. Mendoza",
-  specialty: "Medicina Clínica y General",
-  licenseNumber: "M.N. 114.892",
-  consultoryAddress: "Av. Corrientes 1450, Piso 4 Dep. B, CABA",
-  consultoryPhone: "+54 11 4821-9022",
+  doctorName: "Dr. Mauro González",
+  specialty: "Clínica Médica, Evaluación y Tratamiento del Dolor",
+  licenseNumber: "MP 10906",
+  consultoryAddress: "3 de Febrero 533, E3109 Viale, Entre Ríos",
+  consultoryPhone: "+54 343 000-0000",
   workDays: [1, 2, 3, 4, 5], // Lunes a Viernes
   startTime: "09:00",
   endTime: "17:00",
