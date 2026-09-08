@@ -1,18 +1,18 @@
 import React, { useState, useRef, useEffect } from 'react';
-import { 
-  Sparkles, 
-  Mic, 
-  MicOff, 
-  FileText, 
-  Bot, 
-  RefreshCw, 
-  Send, 
-  CheckCircle2, 
-  Copy, 
-  AlertCircle, 
-  AlertTriangle, 
-  ShieldAlert, 
-  Volume2, 
+import {
+  Sparkles,
+  Mic,
+  MicOff,
+  FileText,
+  Bot,
+  RefreshCw,
+  Send,
+  CheckCircle2,
+  Copy,
+  AlertCircle,
+  AlertTriangle,
+  ShieldAlert,
+  Volume2,
   X,
   Info
 } from 'lucide-react';
@@ -180,8 +180,8 @@ export const AiClinicalAssistant: React.FC<AiClinicalAssistantProps> = ({
         }
 
         if (newFinals) {
-          sessionFinalTranscript = sessionFinalTranscript 
-            ? `${sessionFinalTranscript} ${newFinals}` 
+          sessionFinalTranscript = sessionFinalTranscript
+            ? `${sessionFinalTranscript} ${newFinals}`
             : newFinals;
         }
 
@@ -195,7 +195,7 @@ export const AiClinicalAssistant: React.FC<AiClinicalAssistantProps> = ({
 
       recognition.onerror = (event: any) => {
         console.warn("Speech recognition event error:", event.error);
-        
+
         // Non-fatal errors in continuous mode
         if (event.error === 'no-speech') {
           // Keep listening or restart if user still wants to
@@ -306,7 +306,7 @@ export const AiClinicalAssistant: React.FC<AiClinicalAssistantProps> = ({
           <div className="space-y-1">
             <p className="font-bold text-amber-300">Conexión HTTP no segura detectada en el celular</p>
             <p className="text-slate-300 leading-relaxed">
-              Por políticas de seguridad de Google Chrome y Apple Safari en teléfonos móviles, el micrófono solo se activa en sitios con <strong>HTTPS</strong> o <strong>localhost</strong>. 
+              Por políticas de seguridad de Google Chrome y Apple Safari en teléfonos móviles, el micrófono solo se activa en sitios con <strong>HTTPS</strong> o <strong>localhost</strong>.
               Si estás probando desde tu celular con la IP local (ej. <code className="bg-slate-950 px-1.5 py-0.5 rounded text-amber-300">http://192.168.x.x:5173</code>), el navegador bloquea el micrófono.
             </p>
             <div className="pt-1 flex flex-wrap gap-2 text-[11px]">
@@ -346,7 +346,7 @@ export const AiClinicalAssistant: React.FC<AiClinicalAssistantProps> = ({
           {/* Guía desplegable de uso en celular */}
           {showMicTips && (
             <div className="p-3.5 rounded-2xl bg-slate-900/90 border border-teal-500/30 text-xs text-slate-300 space-y-2 relative">
-              <button 
+              <button
                 onClick={() => setShowMicTips(false)}
                 className="absolute top-3 right-3 text-slate-400 hover:text-white"
               >
@@ -376,7 +376,7 @@ export const AiClinicalAssistant: React.FC<AiClinicalAssistantProps> = ({
                 <AlertCircle className="w-4 h-4 text-rose-400 shrink-0 mt-0.5" />
                 <span className="leading-snug">{micError}</span>
               </div>
-              <button 
+              <button
                 onClick={() => setMicError(null)}
                 className="text-rose-400 hover:text-white shrink-0 p-0.5"
               >
@@ -396,9 +396,8 @@ export const AiClinicalAssistant: React.FC<AiClinicalAssistantProps> = ({
                 value={dictationText}
                 onChange={(e) => setDictationText(e.target.value)}
                 placeholder="Ej: Paciente viene por dolor de garganta y fiebre de 38 grados desde hace 2 días. Al examen garganta congestiva con exudado faríngeo. Le indico amoxicilina 875 cada 12 horas por 7 días y paracetamol..."
-                className={`glass-input w-full p-3 rounded-2xl text-xs focus:outline-none transition-all ${
-                  isListening ? 'border-teal-400/60 ring-2 ring-teal-500/20 bg-teal-950/20' : ''
-                }`}
+                className={`glass-input w-full p-3 rounded-2xl text-xs focus:outline-none transition-all ${isListening ? 'border-teal-400/60 ring-2 ring-teal-500/20 bg-teal-950/20' : ''
+                  }`}
               />
 
               {/* Indicador de escucha en vivo */}
@@ -424,11 +423,10 @@ export const AiClinicalAssistant: React.FC<AiClinicalAssistantProps> = ({
               <button
                 type="button"
                 onClick={handleToggleListening}
-                className={`flex items-center gap-2 px-3.5 py-2 rounded-xl text-xs font-bold transition-all border ${
-                  isListening
+                className={`flex items-center gap-2 px-3.5 py-2 rounded-xl text-xs font-bold transition-all border ${isListening
                     ? 'bg-rose-500/20 text-rose-300 border-rose-500/40 shadow-lg shadow-rose-500/10 animate-pulse'
                     : 'bg-slate-900 text-teal-300 border-slate-700 hover:bg-slate-800'
-                }`}
+                  }`}
               >
                 {isListening ? (
                   <>
