@@ -424,8 +424,8 @@ export const AiClinicalAssistant: React.FC<AiClinicalAssistantProps> = ({
                 type="button"
                 onClick={handleToggleListening}
                 className={`flex items-center gap-2 px-3.5 py-2 rounded-xl text-xs font-bold transition-all border ${isListening
-                    ? 'bg-rose-500/20 text-rose-300 border-rose-500/40 shadow-lg shadow-rose-500/10 animate-pulse'
-                    : 'bg-slate-900 text-teal-300 border-slate-700 hover:bg-slate-800'
+                  ? 'bg-rose-500/20 text-rose-300 border-rose-500/40 shadow-lg shadow-rose-500/10 animate-pulse'
+                  : 'bg-slate-900 text-teal-300 border-slate-700 hover:bg-slate-800'
                   }`}
               >
                 {isListening ? (

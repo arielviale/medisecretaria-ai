@@ -1,5 +1,5 @@
 import React, { useState, useEffect, useRef } from 'react';
-import { Send, Bot, User, Phone, CheckCheck, Sparkles, MessageSquare, Shield, RefreshCw } from 'lucide-react';
+import { Send, Bot, User, Phone, CheckCheck, Sparkles, MessageSquare, Shield, RefreshCw, Stethoscope } from 'lucide-react';
 import { WhatsAppMessage, Patient, DoctorConfig } from '../types';
 
 interface WhatsAppSimulatorProps {
@@ -179,45 +179,49 @@ export const WhatsAppSimulator: React.FC<WhatsAppSimulatorProps> = ({
       {/* Right Main Chat Window (WhatsApp Web Simulator UI) */}
       <div className="lg:col-span-8 glass-panel rounded-3xl flex flex-col border border-slate-800 overflow-hidden">
         {/* Chat Header */}
-        <div className="bg-slate-900/90 border-b border-slate-800 p-4 flex items-center justify-between">
-          <div className="flex items-center gap-3">
-            <div className="w-11 h-11 rounded-2xl bg-gradient-to-tr from-emerald-600 to-teal-500 flex items-center justify-center font-bold text-white shadow-md shadow-emerald-500/20">
+        <div className="bg-slate-900/90 border-b border-slate-800 p-3 sm:p-4 flex flex-col sm:flex-row items-stretch sm:items-center justify-between gap-3">
+          <div className="flex items-center gap-3 min-w-0">
+            <div className="w-10 h-10 sm:w-11 sm:h-11 rounded-2xl bg-gradient-to-tr from-emerald-600 to-teal-500 flex items-center justify-center font-bold text-white shadow-md shadow-emerald-500/20 shrink-0">
               {activePatient.name?.charAt(0) || "P"}
             </div>
-            <div>
-              <div className="flex items-center gap-2">
-                <h3 className="text-sm font-extrabold text-white">{activePatient.name}</h3>
-                <span className="text-[10px] font-bold px-2 py-0.5 rounded-full bg-emerald-500/10 text-emerald-400 border border-emerald-500/20">
+            <div className="min-w-0 flex-1">
+              <div className="flex items-center gap-2 flex-wrap">
+                <h3 className="text-sm font-extrabold text-white truncate">{activePatient.name}</h3>
+                <span className="text-[10px] font-bold px-2 py-0.5 rounded-full bg-emerald-500/10 text-emerald-400 border border-emerald-500/20 shrink-0">
                   {currentPhone}
                 </span>
               </div>
-              <p className="text-xs text-slate-400 flex items-center gap-1">
-                <Bot className="w-3.5 h-3.5 text-teal-400" /> Atendido por Secretaria IA WhatsApp (24/7)
+              <p className="text-[11px] sm:text-xs text-slate-400 flex items-center gap-1 truncate mt-0.5">
+                <Bot className="w-3.5 h-3.5 text-teal-400 shrink-0" /> Atendido por Secretaria IA WhatsApp (24/7)
               </p>
             </div>
           </div>
 
-          {/* Mode Switch (Simulate Patient vs Doctor Override) */}
-          <div className="flex items-center gap-2 bg-slate-950 p-1.5 rounded-2xl border border-slate-800 text-xs font-semibold">
+          {/* Mode Switch (Simular Paciente vs Contesta Doctor) */}
+          <div className="grid grid-cols-2 sm:flex items-center gap-1.5 bg-slate-950 p-1.5 rounded-2xl border border-slate-800 text-xs font-semibold shrink-0 w-full sm:w-auto">
             <button
+              type="button"
               onClick={() => setIsDoctorMode(false)}
-              className={`px-3 py-1.5 rounded-xl transition-all ${
+              className={`px-3 py-2 rounded-xl transition-all flex items-center justify-center gap-1.5 text-center ${
                 !isDoctorMode
-                  ? 'bg-emerald-500 text-slate-950 font-bold shadow-md'
+                  ? 'bg-emerald-500 text-slate-950 font-bold shadow-md shadow-emerald-500/20'
                   : 'text-slate-400 hover:text-white'
               }`}
             >
-              Simular Paciente
+              <User className="w-3.5 h-3.5 shrink-0" />
+              <span className="truncate">Simular Paciente</span>
             </button>
             <button
+              type="button"
               onClick={() => setIsDoctorMode(true)}
-              className={`px-3 py-1.5 rounded-xl transition-all ${
+              className={`px-3 py-2 rounded-xl transition-all flex items-center justify-center gap-1.5 text-center ${
                 isDoctorMode
-                  ? 'bg-teal-500 text-slate-950 font-bold shadow-md'
+                  ? 'bg-teal-500 text-slate-950 font-bold shadow-md shadow-teal-500/20'
                   : 'text-slate-400 hover:text-white'
               }`}
             >
-              Médico (Intervenir)
+              <Stethoscope className="w-3.5 h-3.5 shrink-0" />
+              <span className="truncate">Contesta Doctor</span>
             </button>
           </div>
         </div>
@@ -316,6 +320,35 @@ export const WhatsAppSimulator: React.FC<WhatsAppSimulatorProps> = ({
               {sc.label}
             </button>
           ))}
+        </div>
+
+        {/* Active Mode Bar right above chat input */}
+        <div className="px-3.5 py-1.5 bg-slate-950/90 border-t border-slate-800/80 flex items-center justify-between text-[11px]">
+          <div className="flex items-center gap-1.5 min-w-0">
+            <span className="text-slate-400 shrink-0">Escribiendo como:</span>
+            <span className={`font-bold flex items-center gap-1 px-2 py-0.5 rounded-lg text-[10px] sm:text-xs truncate ${
+              isDoctorMode
+                ? 'bg-teal-500/20 text-teal-300 border border-teal-500/30'
+                : 'bg-emerald-500/20 text-emerald-300 border border-emerald-500/30'
+            }`}>
+              {isDoctorMode ? (
+                <>
+                  <Stethoscope className="w-3 h-3 shrink-0" /> Doctor (Intervención directa)
+                </>
+              ) : (
+                <>
+                  <User className="w-3 h-3 shrink-0" /> Paciente (La IA responderá)
+                </>
+              )}
+            </span>
+          </div>
+          <button
+            type="button"
+            onClick={() => setIsDoctorMode(!isDoctorMode)}
+            className="text-[10px] text-teal-400 hover:text-teal-300 font-semibold underline underline-offset-2 ml-2 shrink-0"
+          >
+            Cambiar a {isDoctorMode ? 'Paciente' : 'Doctor'}
+          </button>
         </div>
 
         {/* Input Bar */}

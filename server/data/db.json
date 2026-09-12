@@ -172,6 +172,22 @@
         "urgencyLevel": "baja"
       },
       "createdAt": "2026-09-05T14:02:28.028Z"
+    },
+    {
+      "patientName": "Ariel  Martinez",
+      "patientPhone": "+5493435186447",
+      "insuranceProvider": "Particular",
+      "date": "2026-09-15",
+      "time": "15:00",
+      "status": "confirmed",
+      "reasonForVisit": "Consulta general",
+      "triageSummary": {
+        "symptoms": "Consulta general",
+        "duration": "Cargado en consultorio",
+        "urgencyLevel": "baja"
+      },
+      "id": "a_1789226418188",
+      "createdAt": "2026-09-12T15:20:18.188Z"
     }
   ],
   "clinicalRecords": [
