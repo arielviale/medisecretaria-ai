@@ -5,6 +5,7 @@ import { Appointment, Patient, AppointmentStatus } from '../types';
 interface AgendaViewProps {
   appointments: Appointment[];
   patients: Patient[];
+  acceptedInsurances?: string[];
   onUpdateStatus: (id: string, status: AppointmentStatus) => void;
   onOpenPatientRecord: (patientId: string) => void;
   onOpenWhatsApp: (phone: string) => void;
@@ -14,6 +15,7 @@ interface AgendaViewProps {
 export const AgendaView: React.FC<AgendaViewProps> = ({
   appointments,
   patients,
+  acceptedInsurances,
   onUpdateStatus,
   onOpenPatientRecord,
   onOpenWhatsApp,
@@ -498,11 +500,12 @@ export const AgendaView: React.FC<AgendaViewProps> = ({
                     onChange={(e) => setNewInsurance(e.target.value)}
                     className="glass-input w-full px-3 py-2 rounded-xl focus:outline-none"
                   >
-                    <option value="Particular">Particular</option>
-                    <option value="OSDE">OSDE</option>
-                    <option value="Swiss Medical">Swiss Medical</option>
-                    <option value="Galeno">Galeno</option>
-                    <option value="Medifé">Medifé</option>
+                    {(acceptedInsurances && acceptedInsurances.length > 0 
+                      ? acceptedInsurances 
+                      : ['Particular', 'OSDE', 'Swiss Medical', 'Galeno', 'Medifé', 'Omint', 'OSER']
+                    ).map((ins) => (
+                      <option key={ins} value={ins}>{ins}</option>
+                    ))}
                   </select>
                 </div>
               </div>

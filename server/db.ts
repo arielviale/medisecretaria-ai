@@ -22,7 +22,7 @@ const defaultConfig: DoctorConfig = {
   startTime: "09:00",
   endTime: "17:00",
   intervalMinutes: 30,
-  acceptedInsurances: ["OSDE", "Swiss Medical", "Galeno", "Medifé", "Omint", "Particular"],
+  acceptedInsurances: ["OSDE", "Swiss Medical", "Galeno", "Medifé", "Omint", "OSER", "Particular"],
   consultationFee: 25000,
   aiTone: "profesional_cálido",
   autoReminder24h: true,

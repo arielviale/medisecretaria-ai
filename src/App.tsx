@@ -295,6 +295,7 @@ export const App: React.FC = () => {
             <AgendaView
               appointments={appointments}
               patients={patients}
+              acceptedInsurances={config?.acceptedInsurances}
               onUpdateStatus={handleUpdateStatus}
               onOpenPatientRecord={handleOpenPatientRecord}
               onOpenWhatsApp={handleOpenWhatsApp}
