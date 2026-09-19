@@ -189,6 +189,22 @@
       },
       "id": "a_1789226418188",
       "createdAt": "2026-09-12T15:20:18.188Z"
+    },
+    {
+      "patientId": "p2",
+      "patientName": "Roberto Fernández",
+      "patientPhone": "+5491168124490",
+      "date": "2026-09-19",
+      "time": "15:00",
+      "status": "confirmed",
+      "reasonForVisit": "Consulta médica general",
+      "triageSummary": {
+        "symptoms": "Pendiente de triaje en conversación",
+        "duration": "Reciente",
+        "urgencyLevel": "baja"
+      },
+      "id": "a_1789777603064",
+      "createdAt": "2026-09-19T00:26:43.064Z"
     }
   ],
   "clinicalRecords": [
@@ -305,6 +321,38 @@
       "text": "¡Hola Roberto Fernández! 👋 Soy la Secretaria Virtual del *Dr. Mauro González* (Clínica Médica, Evaluación y Tratamiento del Dolor).\n\nCon gusto te ayudo a agendar tu consulta.\n\nHorarios disponibles para la jornada de hoy:\n• *09:30 hs*\n• *10:30 hs*\n• *11:30 hs*\n• *14:00 hs*\n• *15:00 hs*\n• *16:30 hs*\n\n¿Qué horario te queda más cómodo? (O podés preguntarme por obras sociales, dirección o valores).",
       "timestamp": "2026-09-18T23:18:16.934Z",
       "id": "m_1789773496934"
+    },
+    {
+      "patientPhone": "+5491168124490",
+      "patientName": "Roberto Fernández",
+      "sender": "patient",
+      "text": "hola",
+      "timestamp": "2026-09-19T00:25:40.737Z",
+      "id": "m_1789777540738"
+    },
+    {
+      "patientPhone": "+5491168124490",
+      "patientName": "Roberto Fernández",
+      "sender": "assistant",
+      "text": "¡Hola Roberto Fernández! 👋 Soy la Secretaria Virtual del *Dr. Mauro González* (Clínica Médica, Evaluación y Tratamiento del Dolor).\n\nCon gusto te ayudo a agendar tu consulta.\n\nHorarios disponibles para la jornada de hoy:\n• *09:30 hs*\n• *10:30 hs*\n• *11:30 hs*\n• *14:00 hs*\n• *15:00 hs*\n• *16:30 hs*\n\n¿Qué horario te queda más cómodo? (O podés preguntarme por obras sociales, dirección o valores).",
+      "timestamp": "2026-09-19T00:25:40.740Z",
+      "id": "m_1789777540740"
+    },
+    {
+      "patientPhone": "+5491168124490",
+      "patientName": "Roberto Fernández",
+      "sender": "patient",
+      "text": "15",
+      "timestamp": "2026-09-19T00:26:43.062Z",
+      "id": "m_1789777603062"
+    },
+    {
+      "patientPhone": "+5491168124490",
+      "patientName": "Roberto Fernández",
+      "sender": "assistant",
+      "text": "¡Excelente! Te he reservado provisoriamente el turno para hoy a las *15:00 hs*.\n\nPara dejar tu ficha lista para el Dr. Mauro González, ¿podrías indicarme en un solo mensaje:\n1. Tu *DNI*\n2. Tu *Obra Social/Prepaga* (o Particular)\n3. Breve motivo de consulta o síntoma (ej: fiebre, dolor, chequeo)?",
+      "timestamp": "2026-09-19T00:26:43.065Z",
+      "id": "m_1789777603065"
     }
   ]
 }
