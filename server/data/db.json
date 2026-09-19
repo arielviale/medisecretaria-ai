@@ -21,8 +21,8 @@
       "Galeno",
       "Medifé",
       "Omint",
-      "OSER",
-      "Particular"
+      "Particular",
+      "OSER"
     ],
     "consultationFee": 25000,
     "aiTone": "profesional_cálido",
@@ -289,6 +289,22 @@
       "text": "¡Hola Roberto Fernández! 👋 Soy la Secretaria Virtual del *Dr. Carlos E. Mendoza* (Medicina Clínica y General).\n\nCon gusto te ayudo a agendar tu consulta.\n\nHorarios disponibles para la jornada de hoy:\n• *09:30 hs*\n• *10:30 hs*\n• *11:30 hs*\n• *14:00 hs*\n• *15:00 hs*\n• *16:30 hs*\n\n¿Qué horario te queda más cómodo? (O podés preguntarme por obras sociales, dirección o valores).",
       "timestamp": "2026-09-08T17:16:53.656Z",
       "id": "m_1788887813656"
+    },
+    {
+      "patientPhone": "+5491168124490",
+      "patientName": "Roberto Fernández",
+      "sender": "patient",
+      "text": "HOLA",
+      "timestamp": "2026-09-18T23:18:16.931Z",
+      "id": "m_1789773496931"
+    },
+    {
+      "patientPhone": "+5491168124490",
+      "patientName": "Roberto Fernández",
+      "sender": "assistant",
+      "text": "¡Hola Roberto Fernández! 👋 Soy la Secretaria Virtual del *Dr. Mauro González* (Clínica Médica, Evaluación y Tratamiento del Dolor).\n\nCon gusto te ayudo a agendar tu consulta.\n\nHorarios disponibles para la jornada de hoy:\n• *09:30 hs*\n• *10:30 hs*\n• *11:30 hs*\n• *14:00 hs*\n• *15:00 hs*\n• *16:30 hs*\n\n¿Qué horario te queda más cómodo? (O podés preguntarme por obras sociales, dirección o valores).",
+      "timestamp": "2026-09-18T23:18:16.934Z",
+      "id": "m_1789773496934"
     }
   ]
 }
