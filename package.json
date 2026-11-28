@@ -12,7 +12,8 @@
     "preview": "vite preview",
     "server": "tsx server/index.ts",
     "start": "tsx server/index.ts",
-    "start:local": "concurrently \"npm run dev:vite\" \"npm run server\""
+    "start:local": "concurrently \"npm run dev:vite\" \"npm run server\"",
+    "test": "tsx --test tests/*.test.ts"
   },
   "dependencies": {
     "clsx": "^2.1.1",

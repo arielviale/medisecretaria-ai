@@ -33,6 +33,11 @@
   transition: all 0.2s ease;
 }
 
+select.glass-input option {
+  background-color: #0f172a;
+  color: #f8fafc;
+}
+
 .glass-input:focus {
   outline: none;
   border-color: #14b8a6;

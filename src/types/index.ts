@@ -1,3 +1,32 @@
+export type UserRole = 'admin' | 'doctor' | 'secretary';
+
+export interface AuthUser {
+  id: string;
+  email: string;
+  name: string;
+  role: UserRole;
+  licenseNumber?: string;
+}
+
+export interface AuditLogEntry {
+  id: string;
+  timestamp: string;
+  userId: string;
+  userEmail: string;
+  role: UserRole;
+  action: string;
+  resource: string;
+  resourceId?: string;
+  metadata?: Record<string, unknown>;
+}
+
+export interface SystemCapabilities {
+  aiProvider: 'gemini' | 'openai' | 'local';
+  whatsappCloudConfigured: boolean;
+  demoMode: boolean;
+  databaseEngine: 'json-atomic' | 'postgresql';
+}
+
 export interface Patient {
   id: string;
   name: string;
@@ -11,7 +40,15 @@ export interface Patient {
   createdAt: string;
 }
 
-export type AppointmentStatus = 'confirmed' | 'attended' | 'cancelled' | 'pending_triage' | 'no_show';
+export const APPOINTMENT_STATUSES = [
+  'confirmed',
+  'attended',
+  'cancelled',
+  'pending_triage',
+  'no_show'
+] as const;
+
+export type AppointmentStatus = (typeof APPOINTMENT_STATUSES)[number];
 
 export interface TriageSummary {
   symptoms: string;
@@ -33,6 +70,7 @@ export interface Appointment {
   reasonForVisit: string;
   triageSummary?: TriageSummary;
   doctorNotes?: string;
+  reminder24hSentAt?: string;
   createdAt: string;
 }
 
@@ -65,6 +103,10 @@ export interface WhatsAppMessage {
   text: string;
   timestamp: string;
   intent?: string;
+  metadata?: {
+    offeredDate?: string;
+    appointmentId?: string;
+  };
 }
 
 export interface DoctorConfig {
@@ -82,4 +124,20 @@ export interface DoctorConfig {
   aiTone: 'profesional_cálido' | 'formal' | 'conciso';
   autoReminder24h: boolean;
   whatsappBotActive: boolean;
+}
+
+export interface StatsSummary {
+  totalPatients: number;
+  newPatientsLast30d: number;
+  todayApptsCount: number;
+  totalAttended: number;
+  totalConfirmed: number;
+  totalCancelled: number;
+  totalNoShow: number;
+  totalPendingTriage: number;
+  triagesCompleted: number;
+  attendanceRate: number;
+  particularRevenue: number;
+  insuredVisitsCount: number;
+  insuranceData: { name: string; value: number }[];
 }

@@ -1,43 +1,160 @@
-import React, { useState } from 'react';
-import { Calendar as CalendarIcon, Clock, User, Phone, CheckCircle2, XCircle, AlertCircle, Plus, Sparkles, MessageSquare, ChevronLeft, ChevronRight, FileText, ChevronDown } from 'lucide-react';
-import { Appointment, Patient, AppointmentStatus } from '../types';
+import React, { useState, useEffect, useMemo } from 'react';
+import {
+  Calendar as CalendarIcon,
+  Clock,
+  User,
+  Phone,
+  CheckCircle2,
+  XCircle,
+  AlertCircle,
+  UserX,
+  Plus,
+  Sparkles,
+  MessageSquare,
+  ChevronLeft,
+  ChevronRight,
+  FileText,
+  ChevronDown,
+  X
+} from 'lucide-react';
+import { Appointment, Patient, AppointmentStatus, DoctorConfig } from '../types';
+import {
+  addDaysToDateStr,
+  formatDisplayDate,
+  getDayOfWeekFromDateStr,
+  getTodayDateStr,
+  phonesMatch
+} from '../utils/dateTime';
 
 interface AgendaViewProps {
   appointments: Appointment[];
   patients: Patient[];
-  acceptedInsurances?: string[];
-  onUpdateStatus: (id: string, status: AppointmentStatus) => void;
+  config: DoctorConfig;
+  onUpdateStatus: (id: string, status: AppointmentStatus) => Promise<boolean>;
   onOpenPatientRecord: (patientId: string) => void;
   onOpenWhatsApp: (phone: string) => void;
-  onCreateAppointment: (appt: Partial<Appointment>) => void;
+  onCreateAppointment: (appt: Partial<Appointment>) => Promise<{ ok: boolean; error?: string }>;
+}
+
+function buildSlotsForConfig(config: DoctorConfig): string[] {
+  const [sh, sm] = config.startTime.split(':').map(Number);
+  const [eh, em] = config.endTime.split(':').map(Number);
+  const start = sh * 60 + sm;
+  const end = eh * 60 + em;
+  const step = config.intervalMinutes || 30;
+  if (!Number.isFinite(start) || !Number.isFinite(end) || start >= end || step < 10) return [];
+  const slots: string[] = [];
+  for (let cur = start; cur + step <= end; cur += step) {
+    const h = String(Math.floor(cur / 60)).padStart(2, '0');
+    const m = String(cur % 60).padStart(2, '0');
+    slots.push(`${h}:${m}`);
+  }
+  return slots;
 }
 
 export const AgendaView: React.FC<AgendaViewProps> = ({
   appointments,
   patients,
-  acceptedInsurances,
+  config,
   onUpdateStatus,
   onOpenPatientRecord,
   onOpenWhatsApp,
   onCreateAppointment
 }) => {
-  const [selectedDate, setSelectedDate] = useState<string>(new Date().toISOString().split('T')[0]);
+  const todayStr = getTodayDateStr();
+  const [selectedDate, setSelectedDate] = useState<string>(todayStr);
   const [showModal, setShowModal] = useState<boolean>(false);
   const [filterStatus, setFilterStatus] = useState<string>('all');
   const [showCalendarPopover, setShowCalendarPopover] = useState<boolean>(false);
-  const [calendarMonthDate, setCalendarMonthDate] = useState<Date>(new Date());
+  const [calendarMonthDate, setCalendarMonthDate] = useState<Date>(() => {
+    const [y, m] = todayStr.split('-').map(Number);
+    return new Date(y, m - 1, 1);
+  });
 
-  // Form states for manual booking
+  // Form states for manual booking (isolated from main calendar selectedDate)
+  const [selectedExistingPatientId, setSelectedExistingPatientId] = useState<string>('__new__');
   const [newPatientName, setNewPatientName] = useState('');
   const [newPatientPhone, setNewPatientPhone] = useState('');
-  const [newInsurance, setNewInsurance] = useState('Particular');
-  const [newTime, setNewTime] = useState('11:00');
+  const [newInsurance, setNewInsurance] = useState(config.acceptedInsurances[0] || 'Particular');
+  const [modalDate, setModalDate] = useState<string>(todayStr);
+  const [newTime, setNewTime] = useState<string>('09:00');
+  const [customTimeMode, setCustomTimeMode] = useState<boolean>(false);
   const [newReason, setNewReason] = useState('Consulta general');
+  const [modalError, setModalError] = useState<string | null>(null);
+  const [isSubmitting, setIsSubmitting] = useState<boolean>(false);
 
-  // Dates set that have active (confirmed or attended) turnos
+  // Cerrar modal o popover con Escape
+  useEffect(() => {
+    if (!showModal && !showCalendarPopover) return;
+    const onKeyDown = (e: KeyboardEvent) => {
+      if (e.key === 'Escape') {
+        setShowModal(false);
+        setShowCalendarPopover(false);
+      }
+    };
+    window.addEventListener('keydown', onKeyDown);
+    return () => window.removeEventListener('keydown', onKeyDown);
+  }, [showModal, showCalendarPopover]);
+
+  const allConfigSlots = useMemo(() => buildSlotsForConfig(config), [config]);
+
+  const modalDateOccupiedTimes = useMemo(() => {
+    return new Set(
+      appointments
+        .filter(a => a.date === modalDate && a.status !== 'cancelled' && a.status !== 'no_show')
+        .map(a => a.time)
+    );
+  }, [appointments, modalDate]);
+
+  const modalFreeSlots = useMemo(
+    () => allConfigSlots.filter(s => !modalDateOccupiedTimes.has(s)),
+    [allConfigSlots, modalDateOccupiedTimes]
+  );
+
+  const isModalWorkDay = useMemo(
+    () => config.workDays.includes(getDayOfWeekFromDateStr(modalDate)),
+    [config.workDays, modalDate]
+  );
+
+  const openBookingModal = () => {
+    setModalDate(selectedDate);
+    setModalError(null);
+    setSelectedExistingPatientId('__new__');
+    setNewPatientName('');
+    setNewPatientPhone('');
+    setNewInsurance(config.acceptedInsurances.includes('Particular') ? 'Particular' : (config.acceptedInsurances[0] || 'Particular'));
+    setNewReason('Consulta general');
+    setCustomTimeMode(false);
+
+    const occupied = new Set(
+      appointments
+        .filter(a => a.date === selectedDate && a.status !== 'cancelled' && a.status !== 'no_show')
+        .map(a => a.time)
+    );
+    const firstFree = allConfigSlots.find(s => !occupied.has(s)) || allConfigSlots[0] || '09:00';
+    setNewTime(firstFree);
+    setShowModal(true);
+  };
+
+  const handleSelectExistingPatient = (patientId: string) => {
+    setSelectedExistingPatientId(patientId);
+    if (patientId === '__new__') {
+      setNewPatientName('');
+      setNewPatientPhone('');
+      setNewInsurance('Particular');
+      return;
+    }
+    const found = patients.find(p => p.id === patientId);
+    if (found) {
+      setNewPatientName(found.name);
+      setNewPatientPhone(found.phone);
+      setNewInsurance(found.insuranceProvider || 'Particular');
+    }
+  };
+
   const turnosMap: Record<string, number> = {};
   appointments.forEach(a => {
-    if (a.status !== 'cancelled') {
+    if (a.status !== 'cancelled' && a.status !== 'no_show') {
       turnosMap[a.date] = (turnosMap[a.date] || 0) + 1;
     }
   });
@@ -58,6 +175,8 @@ export const AgendaView: React.FC<AgendaViewProps> = ({
         return <span className="inline-flex items-center gap-1 text-xs font-bold px-2.5 py-1 rounded-lg bg-rose-500/20 text-rose-300 border border-rose-500/30"><XCircle className="w-3.5 h-3.5" /> Cancelado</span>;
       case 'pending_triage':
         return <span className="inline-flex items-center gap-1 text-xs font-bold px-2.5 py-1 rounded-lg bg-amber-500/20 text-amber-300 border border-amber-500/30"><AlertCircle className="w-3.5 h-3.5" /> Triaje Pendiente</span>;
+      case 'no_show':
+        return <span className="inline-flex items-center gap-1 text-xs font-bold px-2.5 py-1 rounded-lg bg-slate-700/60 text-slate-300 border border-slate-600"><UserX className="w-3.5 h-3.5" /> Ausente</span>;
       default:
         return null;
     }
@@ -74,93 +193,124 @@ export const AgendaView: React.FC<AgendaViewProps> = ({
     return <span className="text-[10px] font-extrabold px-2 py-0.5 rounded bg-teal-500/20 text-teal-300 border border-teal-500/40">CONSULTA HABITUAL</span>;
   };
 
-  const handleCreate = (e: React.FormEvent) => {
+  const handleCreate = async (e: React.FormEvent) => {
     e.preventDefault();
-    if (!newPatientName || !newPatientPhone) return;
+    setModalError(null);
+    if (!newPatientName.trim() || !newPatientPhone.trim()) {
+      setModalError('Nombre y teléfono del paciente son obligatorios.');
+      return;
+    }
 
-    onCreateAppointment({
-      patientName: newPatientName,
-      patientPhone: newPatientPhone,
-      insuranceProvider: newInsurance,
-      date: selectedDate,
-      time: newTime,
-      status: 'confirmed',
-      reasonForVisit: newReason,
-      triageSummary: {
-        symptoms: newReason,
-        duration: "Cargado en consultorio",
-        urgencyLevel: "baja"
+    setIsSubmitting(true);
+    try {
+      const result = await onCreateAppointment({
+        patientId: selectedExistingPatientId !== '__new__' ? selectedExistingPatientId : undefined,
+        patientName: newPatientName.trim(),
+        patientPhone: newPatientPhone.trim(),
+        insuranceProvider: newInsurance,
+        date: modalDate,
+        time: newTime,
+        status: 'confirmed',
+        reasonForVisit: newReason.trim() || 'Consulta general',
+        triageSummary: {
+          symptoms: newReason.trim() || 'Consulta general',
+          duration: 'Cargado en consultorio',
+          urgencyLevel: 'baja'
+        }
+      });
+
+      if (!result.ok) {
+        setModalError(result.error || 'No se pudo agendar el turno.');
+        return;
       }
-    });
 
-    setShowModal(false);
-    setNewPatientName('');
-    setNewPatientPhone('');
-    setNewReason('Consulta general');
+      setSelectedDate(modalDate);
+      const [y, m] = modalDate.split('-').map(Number);
+      setCalendarMonthDate(new Date(y, m - 1, 1));
+      setShowModal(false);
+    } finally {
+      setIsSubmitting(false);
+    }
   };
 
   const changeDate = (days: number) => {
-    const current = new Date(selectedDate + 'T00:00:00');
-    current.setDate(current.getDate() + days);
-    const newStr = current.toISOString().split('T')[0];
+    const newStr = addDaysToDateStr(selectedDate, days);
     setSelectedDate(newStr);
-    setCalendarMonthDate(new Date(current));
+    const [y, m] = newStr.split('-').map(Number);
+    setCalendarMonthDate(new Date(y, m - 1, 1));
   };
 
-  // Calendar Grid Calculation
+  // Calendar Grid Calculation (sin uso de toISOString)
   const viewYear = calendarMonthDate.getFullYear();
   const viewMonth = calendarMonthDate.getMonth();
   const firstDayIndex = new Date(viewYear, viewMonth, 1).getDay();
-  const adjustedFirstDay = (firstDayIndex === 0 ? 6 : firstDayIndex - 1);
+  const adjustedFirstDay = firstDayIndex === 0 ? 6 : firstDayIndex - 1;
   const totalDaysInMonth = new Date(viewYear, viewMonth + 1, 0).getDate();
   const prevMonthDaysCount = new Date(viewYear, viewMonth, 0).getDate();
 
-  const calendarGrid = [];
+  const buildStr = (y: number, mZeroBased: number, d: number) => {
+    const base = `${y}-${String(mZeroBased + 1).padStart(2, '0')}-01`;
+    return addDaysToDateStr(base, d - 1);
+  };
+
+  const calendarGrid: Array<{ dayNum: number; dateStr: string; isCurrentMonth: boolean }> = [];
   for (let i = adjustedFirstDay - 1; i >= 0; i--) {
     const dayNum = prevMonthDaysCount - i;
-    const prevDate = new Date(viewYear, viewMonth - 1, dayNum);
-    const dateStr = prevDate.toISOString().split('T')[0];
-    calendarGrid.push({ dayNum, dateStr, isCurrentMonth: false });
+    calendarGrid.push({
+      dayNum,
+      dateStr: buildStr(viewYear, viewMonth, 1 - (i + 1)),
+      isCurrentMonth: false
+    });
   }
 
   for (let d = 1; d <= totalDaysInMonth; d++) {
     const monthStr = String(viewMonth + 1).padStart(2, '0');
     const dayStr = String(d).padStart(2, '0');
-    const dateStr = `${viewYear}-${monthStr}-${dayStr}`;
-    calendarGrid.push({ dayNum: d, dateStr, isCurrentMonth: true });
+    calendarGrid.push({
+      dayNum: d,
+      dateStr: `${viewYear}-${monthStr}-${dayStr}`,
+      isCurrentMonth: true
+    });
   }
 
-  const remainingCells = (calendarGrid.length % 7 === 0) ? 0 : (7 - (calendarGrid.length % 7));
+  const remainingCells = calendarGrid.length % 7 === 0 ? 0 : 7 - (calendarGrid.length % 7);
   for (let d = 1; d <= remainingCells; d++) {
-    const nextDate = new Date(viewYear, viewMonth + 1, d);
-    const dateStr = nextDate.toISOString().split('T')[0];
-    calendarGrid.push({ dayNum: d, dateStr, isCurrentMonth: false });
+    calendarGrid.push({
+      dayNum: d,
+      dateStr: buildStr(viewYear, viewMonth, totalDaysInMonth + d),
+      isCurrentMonth: false
+    });
   }
 
-  const todayStr = new Date().toISOString().split('T')[0];
-
-  const formatDisplayDate = (dStr: string) => {
-    const [y, m, d] = dStr.split('-');
-    return `${d}/${m}/${y}`;
+  const resolvePatientIdForAppt = (appt: Appointment): string => {
+    if (appt.patientId && patients.some(p => p.id === appt.patientId)) {
+      return appt.patientId;
+    }
+    const matched = patients.find(p => phonesMatch(p.phone, appt.patientPhone));
+    return matched?.id || appt.patientId || '';
   };
+
+  const hasCustomTimeConflict = customTimeMode && modalDateOccupiedTimes.has(newTime);
 
   return (
     <div className="space-y-6">
       {/* Top Bar Controls */}
       <div className="glass-panel p-4 rounded-2xl flex flex-col md:flex-row items-center justify-between gap-4 relative z-30">
-        {/* Date Navigator */}
         <div className="flex items-center gap-3">
           <button
+            type="button"
             onClick={() => changeDate(-1)}
+            aria-label="Día anterior"
             className="p-2 rounded-xl bg-slate-900 border border-slate-800 hover:bg-slate-800 text-slate-300 transition-colors"
           >
             <ChevronLeft className="w-5 h-5" />
           </button>
-          
-          {/* Custom Interactive Calendar Button & Popover */}
+
           <div className="relative">
             <button
+              type="button"
               onClick={() => setShowCalendarPopover(!showCalendarPopover)}
+              aria-label="Abrir calendario de fechas"
               className="flex items-center gap-2.5 px-4 py-2 rounded-xl bg-slate-900 border border-slate-800 hover:border-teal-500/40 text-sm font-bold text-white transition-all cursor-pointer shadow-sm"
             >
               <CalendarIcon className="w-4 h-4 text-teal-400" />
@@ -168,116 +318,120 @@ export const AgendaView: React.FC<AgendaViewProps> = ({
               <ChevronDown className="w-3.5 h-3.5 text-slate-400 ml-1" />
             </button>
 
-            {/* Custom Dark Calendar Popover */}
             {showCalendarPopover && (
               <>
                 <div
                   className="fixed inset-0 z-40 bg-transparent"
                   onClick={() => setShowCalendarPopover(false)}
                 />
-                <div className="absolute left-0 top-12 z-[100] p-4 rounded-2xl bg-slate-900 border border-slate-700 shadow-2xl backdrop-blur-md w-72 text-xs animate-in fade-in zoom-in-95 duration-150">
-                {/* Month & Year Header */}
-                <div className="flex items-center justify-between mb-3 border-b border-slate-800 pb-2">
-                  <button
-                    onClick={() => setCalendarMonthDate(new Date(viewYear, viewMonth - 1, 1))}
-                    className="p-1 rounded-lg hover:bg-slate-800 text-slate-300 transition-colors"
-                  >
-                    <ChevronLeft className="w-4 h-4" />
-                  </button>
-                  <span className="font-extrabold text-white capitalize text-sm">
-                    {calendarMonthDate.toLocaleString('es-AR', { month: 'long', year: 'numeric' })}
-                  </span>
-                  <button
-                    onClick={() => setCalendarMonthDate(new Date(viewYear, viewMonth + 1, 1))}
-                    className="p-1 rounded-lg hover:bg-slate-800 text-slate-300 transition-colors"
-                  >
-                    <ChevronRight className="w-4 h-4" />
-                  </button>
-                </div>
-
-                {/* Weekday Names */}
-                <div className="grid grid-cols-7 text-center font-bold text-[10px] text-slate-400 mb-2">
-                  <span>LU</span><span>MA</span><span>MI</span><span>JU</span><span>VI</span><span>SA</span><span>DO</span>
-                </div>
-
-                {/* Calendar Days Grid */}
-                <div className="grid grid-cols-7 gap-1 text-center font-semibold">
-                  {calendarGrid.map((item, idx) => {
-                    const isSelected = item.dateStr === selectedDate;
-                    const isToday = item.dateStr === todayStr;
-                    const turnosCount = turnosMap[item.dateStr] || 0;
-
-                    return (
-                      <button
-                        key={idx}
-                        disabled={!item.isCurrentMonth}
-                        onClick={() => {
-                          setSelectedDate(item.dateStr);
-                          setShowCalendarPopover(false);
-                        }}
-                        className={`h-9 flex flex-col items-center justify-center rounded-xl relative transition-all ${
-                          !item.isCurrentMonth
-                            ? 'text-slate-600 opacity-40 cursor-default'
-                            : isSelected
-                            ? 'bg-gradient-to-r from-teal-500 to-emerald-500 text-slate-950 font-extrabold shadow-md shadow-teal-500/30'
-                            : isToday
-                            ? 'bg-slate-800 text-teal-300 border border-teal-500/50 font-bold'
-                            : 'hover:bg-slate-800/80 text-slate-200'
-                        }`}
-                      >
-                        <span className="text-xs">{item.dayNum}</span>
-
-                        {/* Indicator Dot for Days with Active Turnos */}
-                        {turnosCount > 0 && item.isCurrentMonth && (
-                          <span
-                            className={`w-1.5 h-1.5 rounded-full absolute bottom-1 ${
-                              isSelected
-                                ? 'bg-slate-950'
-                                : 'bg-emerald-400 shadow-sm shadow-emerald-400/90 animate-pulse'
-                            }`}
-                            title={`${turnosCount} turno(s) agendado(s)`}
-                          />
-                        )}
-                      </button>
-                    );
-                  })}
-                </div>
-
-                {/* Legend & Quick Today Button */}
-                <div className="mt-3 pt-2 border-t border-slate-800 flex items-center justify-between text-[11px]">
-                  <div className="flex items-center gap-1.5 text-slate-300">
-                    <span className="w-2 h-2 rounded-full bg-emerald-400 inline-block shadow-sm shadow-emerald-400" />
-                    <span>Días con turnos</span>
+                <div className="absolute left-0 top-12 z-[100] p-4 rounded-2xl bg-slate-900 border border-slate-700 shadow-2xl backdrop-blur-md w-72 text-xs">
+                  <div className="flex items-center justify-between mb-3 border-b border-slate-800 pb-2">
+                    <button
+                      type="button"
+                      aria-label="Mes anterior"
+                      onClick={() => setCalendarMonthDate(new Date(viewYear, viewMonth - 1, 1))}
+                      className="p-1 rounded-lg hover:bg-slate-800 text-slate-300 transition-colors"
+                    >
+                      <ChevronLeft className="w-4 h-4" />
+                    </button>
+                    <span className="font-extrabold text-white capitalize text-sm">
+                      {calendarMonthDate.toLocaleString('es-AR', { month: 'long', year: 'numeric' })}
+                    </span>
+                    <button
+                      type="button"
+                      aria-label="Mes siguiente"
+                      onClick={() => setCalendarMonthDate(new Date(viewYear, viewMonth + 1, 1))}
+                      className="p-1 rounded-lg hover:bg-slate-800 text-slate-300 transition-colors"
+                    >
+                      <ChevronRight className="w-4 h-4" />
+                    </button>
                   </div>
-                  <button
-                    onClick={() => {
-                      const today = new Date().toISOString().split('T')[0];
-                      setSelectedDate(today);
-                      setCalendarMonthDate(new Date());
-                      setShowCalendarPopover(false);
-                    }}
-                    className="text-teal-400 font-bold hover:underline"
-                  >
-                    Hoy
-                  </button>
+
+                  <div className="grid grid-cols-7 text-center font-bold text-[10px] text-slate-400 mb-2">
+                    <span>LU</span><span>MA</span><span>MI</span><span>JU</span><span>VI</span><span>SA</span><span>DO</span>
+                  </div>
+
+                  <div className="grid grid-cols-7 gap-1 text-center font-semibold">
+                    {calendarGrid.map((item, idx) => {
+                      const isSelected = item.dateStr === selectedDate;
+                      const isToday = item.dateStr === todayStr;
+                      const turnosCount = turnosMap[item.dateStr] || 0;
+
+                      return (
+                        <button
+                          type="button"
+                          key={idx}
+                          disabled={!item.isCurrentMonth}
+                          onClick={() => {
+                            setSelectedDate(item.dateStr);
+                            setShowCalendarPopover(false);
+                          }}
+                          className={`h-9 flex flex-col items-center justify-center rounded-xl relative transition-all ${
+                            !item.isCurrentMonth
+                              ? 'text-slate-600 opacity-40 cursor-default'
+                              : isSelected
+                              ? 'bg-gradient-to-r from-teal-500 to-emerald-500 text-slate-950 font-extrabold shadow-md shadow-teal-500/30'
+                              : isToday
+                              ? 'bg-slate-800 text-teal-300 border border-teal-500/50 font-bold'
+                              : 'hover:bg-slate-800/80 text-slate-200'
+                          }`}
+                        >
+                          <span className="text-xs">{item.dayNum}</span>
+                          {turnosCount > 0 && item.isCurrentMonth && (
+                            <span
+                              className={`w-1.5 h-1.5 rounded-full absolute bottom-1 ${
+                                isSelected
+                                  ? 'bg-slate-950'
+                                  : 'bg-emerald-400 shadow-sm shadow-emerald-400/90 animate-pulse'
+                              }`}
+                              title={`${turnosCount} turno(s) agendado(s)`}
+                            />
+                          )}
+                        </button>
+                      );
+                    })}
+                  </div>
+
+                  <div className="mt-3 pt-2 border-t border-slate-800 flex items-center justify-between text-[11px]">
+                    <div className="flex items-center gap-1.5 text-slate-300">
+                      <span className="w-2 h-2 rounded-full bg-emerald-400 inline-block shadow-sm shadow-emerald-400" />
+                      <span>Días con turnos</span>
+                    </div>
+                    <button
+                      type="button"
+                      onClick={() => {
+                        const t = getTodayDateStr();
+                        const [y, m] = t.split('-').map(Number);
+                        setSelectedDate(t);
+                        setCalendarMonthDate(new Date(y, m - 1, 1));
+                        setShowCalendarPopover(false);
+                      }}
+                      className="text-teal-400 font-bold hover:underline"
+                    >
+                      Hoy
+                    </button>
+                  </div>
                 </div>
-              </div>
-            </>
-          )}
-        </div>
+              </>
+            )}
+          </div>
 
           <button
+            type="button"
             onClick={() => changeDate(1)}
+            aria-label="Día siguiente"
             className="p-2 rounded-xl bg-slate-900 border border-slate-800 hover:bg-slate-800 text-slate-300 transition-colors"
           >
             <ChevronRight className="w-5 h-5" />
           </button>
 
           <button
+            type="button"
             onClick={() => {
-              const today = new Date().toISOString().split('T')[0];
-              setSelectedDate(today);
-              setCalendarMonthDate(new Date());
+              const t = getTodayDateStr();
+              const [y, m] = t.split('-').map(Number);
+              setSelectedDate(t);
+              setCalendarMonthDate(new Date(y, m - 1, 1));
             }}
             className="px-3 py-2 text-xs font-semibold rounded-xl bg-teal-500/10 text-teal-300 border border-teal-500/20 hover:bg-teal-500/20 transition-all"
           >
@@ -288,18 +442,22 @@ export const AgendaView: React.FC<AgendaViewProps> = ({
         {/* Filters and Add Button */}
         <div className="flex items-center gap-3 w-full md:w-auto">
           <select
+            aria-label="Filtrar por estado"
             value={filterStatus}
             onChange={(e) => setFilterStatus(e.target.value)}
             className="glass-input px-3 py-2 rounded-xl text-xs font-medium focus:outline-none"
           >
             <option value="all">Todos los estados</option>
             <option value="confirmed">Confirmados</option>
+            <option value="pending_triage">Triaje Pendiente</option>
             <option value="attended">Atendidos</option>
+            <option value="no_show">Ausentes</option>
             <option value="cancelled">Cancelados</option>
           </select>
 
           <button
-            onClick={() => setShowModal(true)}
+            type="button"
+            onClick={openBookingModal}
             className="flex items-center gap-2 px-4 py-2 rounded-xl bg-gradient-to-r from-teal-500 to-emerald-500 hover:from-teal-400 hover:to-emerald-400 text-slate-950 font-bold text-xs shadow-lg shadow-teal-500/20 transition-all ml-auto md:ml-0"
           >
             <Plus className="w-4 h-4 stroke-[3]" /> Agendar Turno Manual
@@ -320,7 +478,8 @@ export const AgendaView: React.FC<AgendaViewProps> = ({
             </p>
           </div>
           <button
-            onClick={() => setShowModal(true)}
+            type="button"
+            onClick={openBookingModal}
             className="inline-flex items-center gap-2 px-4 py-2 rounded-xl bg-slate-900 border border-slate-800 text-xs font-semibold text-teal-400 hover:bg-slate-800 transition-colors"
           >
             <Plus className="w-4 h-4" /> Crear turno manual
@@ -331,6 +490,7 @@ export const AgendaView: React.FC<AgendaViewProps> = ({
           {filteredAppointments.map((appt) => {
             const isAttended = appt.status === 'attended';
             const isCancelled = appt.status === 'cancelled';
+            const isNoShow = appt.status === 'no_show';
 
             return (
               <div
@@ -338,13 +498,12 @@ export const AgendaView: React.FC<AgendaViewProps> = ({
                 className={`glass-panel p-5 rounded-2xl border transition-all duration-200 ${
                   isAttended
                     ? 'border-emerald-500/30 bg-emerald-950/10'
-                    : isCancelled
-                    ? 'border-rose-500/20 opacity-60 bg-slate-900/40'
+                    : isCancelled || isNoShow
+                    ? 'border-rose-500/20 opacity-65 bg-slate-900/40'
                     : 'border-slate-800 hover:border-teal-500/40'
                 }`}
               >
                 <div className="flex flex-col md:flex-row items-start md:items-center justify-between gap-4">
-                  {/* Left info: Time & Patient */}
                   <div className="flex items-start gap-4">
                     <div className="flex flex-col items-center justify-center p-3 rounded-2xl bg-slate-900 border border-slate-800 min-w-[70px]">
                       <Clock className="w-4 h-4 text-teal-400 mb-1" />
@@ -353,7 +512,7 @@ export const AgendaView: React.FC<AgendaViewProps> = ({
                     </div>
 
                     <div className="space-y-1">
-                      <div className="flex items-center gap-2">
+                      <div className="flex items-center gap-2 flex-wrap">
                         <h3 className="text-base font-bold text-white flex items-center gap-2">
                           <User className="w-4 h-4 text-slate-400" /> {appt.patientName}
                         </h3>
@@ -366,7 +525,7 @@ export const AgendaView: React.FC<AgendaViewProps> = ({
                         </span>
                         <span>•</span>
                         <span className="font-semibold text-slate-300">
-                          {appt.insuranceProvider || "Particular"}
+                          {appt.insuranceProvider || 'Particular'}
                         </span>
                         {appt.patientDni && (
                           <>
@@ -382,10 +541,10 @@ export const AgendaView: React.FC<AgendaViewProps> = ({
                     </div>
                   </div>
 
-                  {/* Right actions */}
                   <div className="flex items-center gap-2 self-end md:self-center flex-wrap">
-                    {appt.status !== 'attended' && appt.status !== 'cancelled' && (
+                    {!isAttended && !isCancelled && !isNoShow && (
                       <button
+                        type="button"
                         onClick={() => onUpdateStatus(appt.id, 'attended')}
                         className="flex items-center gap-1.5 px-3 py-1.5 rounded-xl bg-emerald-500/20 hover:bg-emerald-500/30 text-emerald-300 border border-emerald-500/30 text-xs font-bold transition-all"
                       >
@@ -394,32 +553,46 @@ export const AgendaView: React.FC<AgendaViewProps> = ({
                     )}
 
                     <button
-                      onClick={() => onOpenPatientRecord(appt.patientId)}
+                      type="button"
+                      onClick={() => onOpenPatientRecord(resolvePatientIdForAppt(appt))}
                       className="flex items-center gap-1.5 px-3 py-1.5 rounded-xl bg-slate-900 hover:bg-slate-800 text-teal-300 border border-slate-700 text-xs font-semibold transition-all"
                     >
                       <FileText className="w-4 h-4 text-teal-400" /> Historia Clínica
                     </button>
 
                     <button
+                      type="button"
                       onClick={() => onOpenWhatsApp(appt.patientPhone)}
                       className="flex items-center gap-1.5 px-3 py-1.5 rounded-xl bg-emerald-950/60 hover:bg-emerald-900/60 text-emerald-400 border border-emerald-500/30 text-xs font-semibold transition-all"
                     >
                       <MessageSquare className="w-4 h-4 text-emerald-400" /> Chat WhatsApp
                     </button>
 
-                    {!isCancelled && !isAttended && (
-                      <button
-                        onClick={() => onUpdateStatus(appt.id, 'cancelled')}
-                        className="p-2 rounded-xl bg-slate-900 hover:bg-rose-950/40 text-slate-400 hover:text-rose-400 border border-slate-800 transition-colors"
-                        title="Cancelar turno"
-                      >
-                        <XCircle className="w-4 h-4" />
-                      </button>
+                    {!isCancelled && !isAttended && !isNoShow && (
+                      <>
+                        <button
+                          type="button"
+                          onClick={() => onUpdateStatus(appt.id, 'no_show')}
+                          aria-label="Marcar paciente ausente"
+                          className="p-2 rounded-xl bg-slate-900 hover:bg-amber-950/40 text-slate-400 hover:text-amber-300 border border-slate-800 transition-colors"
+                          title="Marcar ausente (no asistió)"
+                        >
+                          <UserX className="w-4 h-4" />
+                        </button>
+                        <button
+                          type="button"
+                          onClick={() => onUpdateStatus(appt.id, 'cancelled')}
+                          aria-label="Cancelar turno"
+                          className="p-2 rounded-xl bg-slate-900 hover:bg-rose-950/40 text-slate-400 hover:text-rose-400 border border-slate-800 transition-colors"
+                          title="Cancelar turno"
+                        >
+                          <XCircle className="w-4 h-4" />
+                        </button>
+                      </>
                     )}
                   </div>
                 </div>
 
-                {/* AI Pre-consultation Triage Box */}
                 {appt.triageSummary && (
                   <div className="mt-4 p-3.5 rounded-xl bg-slate-900/90 border border-teal-500/20 flex flex-col md:flex-row items-start md:items-center justify-between gap-3 text-xs">
                     <div className="flex items-start gap-2.5">
@@ -434,7 +607,7 @@ export const AgendaView: React.FC<AgendaViewProps> = ({
                           {getUrgencyBadge(appt.triageSummary.urgencyLevel)}
                         </div>
                         <p className="text-slate-200 font-medium leading-relaxed">
-                          "{appt.triageSummary.symptoms}"
+                          &quot;{appt.triageSummary.symptoms}&quot;
                         </p>
                         {appt.triageSummary.duration && (
                           <span className="text-[11px] text-slate-400 font-normal">
@@ -453,21 +626,50 @@ export const AgendaView: React.FC<AgendaViewProps> = ({
 
       {/* Modal Agendar Turno Manual */}
       {showModal && (
-        <div className="fixed inset-0 z-50 bg-slate-950/80 backdrop-blur-sm flex items-center justify-center p-4">
+        <div
+          className="fixed inset-0 z-50 bg-slate-950/80 backdrop-blur-sm flex items-center justify-center p-4"
+          role="dialog"
+          aria-modal="true"
+          aria-labelledby="manual-booking-title"
+        >
           <div className="glass-panel p-6 rounded-3xl max-w-md w-full border border-slate-700 space-y-4">
             <div className="flex items-center justify-between border-b border-slate-800 pb-3">
-              <h3 className="text-base font-bold text-white flex items-center gap-2">
+              <h3 id="manual-booking-title" className="text-base font-bold text-white flex items-center gap-2">
                 <Plus className="w-5 h-5 text-teal-400" /> Agendar Turno Manual
               </h3>
               <button
+                type="button"
+                aria-label="Cerrar modal"
                 onClick={() => setShowModal(false)}
                 className="text-slate-400 hover:text-white p-1"
               >
-                ✕
+                <X className="w-4 h-4" />
               </button>
             </div>
 
+            {modalError && (
+              <div role="alert" className="p-3 rounded-xl bg-rose-500/15 border border-rose-500/40 text-rose-300 text-xs font-medium">
+                {modalError}
+              </div>
+            )}
+
             <form onSubmit={handleCreate} className="space-y-3.5 text-xs">
+              <div>
+                <label className="block font-semibold text-slate-300 mb-1">Paciente</label>
+                <select
+                  value={selectedExistingPatientId}
+                  onChange={(e) => handleSelectExistingPatient(e.target.value)}
+                  className="glass-input w-full px-3 py-2 rounded-xl focus:outline-none"
+                >
+                  <option value="__new__">+ Registrar nuevo paciente</option>
+                  {patients.map(p => (
+                    <option key={p.id} value={p.id}>
+                      {p.name} — {p.dni} ({p.insuranceProvider})
+                    </option>
+                  ))}
+                </select>
+              </div>
+
               <div>
                 <label className="block font-semibold text-slate-300 mb-1">Nombre Completo Paciente</label>
                 <input
@@ -476,7 +678,8 @@ export const AgendaView: React.FC<AgendaViewProps> = ({
                   placeholder="Ej. Juan Pérez"
                   value={newPatientName}
                   onChange={(e) => setNewPatientName(e.target.value)}
-                  className="glass-input w-full px-3 py-2 rounded-xl focus:outline-none"
+                  readOnly={selectedExistingPatientId !== '__new__'}
+                  className="glass-input w-full px-3 py-2 rounded-xl focus:outline-none disabled:opacity-70"
                 />
               </div>
 
@@ -489,6 +692,7 @@ export const AgendaView: React.FC<AgendaViewProps> = ({
                     placeholder="+54911..."
                     value={newPatientPhone}
                     onChange={(e) => setNewPatientPhone(e.target.value)}
+                    readOnly={selectedExistingPatientId !== '__new__'}
                     className="glass-input w-full px-3 py-2 rounded-xl focus:outline-none"
                   />
                 </div>
@@ -500,8 +704,8 @@ export const AgendaView: React.FC<AgendaViewProps> = ({
                     onChange={(e) => setNewInsurance(e.target.value)}
                     className="glass-input w-full px-3 py-2 rounded-xl focus:outline-none"
                   >
-                    {(acceptedInsurances && acceptedInsurances.length > 0 
-                      ? acceptedInsurances 
+                    {(config.acceptedInsurances.length > 0
+                      ? config.acceptedInsurances
                       : ['Particular', 'OSDE', 'Swiss Medical', 'Galeno', 'Medifé', 'Omint', 'OSER']
                     ).map((ins) => (
                       <option key={ins} value={ins}>{ins}</option>
@@ -515,22 +719,56 @@ export const AgendaView: React.FC<AgendaViewProps> = ({
                   <label className="block font-semibold text-slate-300 mb-1">Fecha</label>
                   <input
                     type="date"
-                    value={selectedDate}
-                    onChange={(e) => setSelectedDate(e.target.value)}
+                    value={modalDate}
+                    onChange={(e) => setModalDate(e.target.value)}
                     className="glass-input w-full px-3 py-2 rounded-xl focus:outline-none"
                   />
                 </div>
 
                 <div>
-                  <label className="block font-semibold text-slate-300 mb-1">Hora</label>
-                  <input
-                    type="time"
-                    value={newTime}
-                    onChange={(e) => setNewTime(e.target.value)}
-                    className="glass-input w-full px-3 py-2 rounded-xl focus:outline-none"
-                  />
+                  <div className="flex items-center justify-between mb-1">
+                    <label className="font-semibold text-slate-300">Hora</label>
+                    <button
+                      type="button"
+                      onClick={() => setCustomTimeMode(!customTimeMode)}
+                      className="text-[10px] text-teal-400 hover:underline font-semibold"
+                    >
+                      {customTimeMode ? 'Usar grilla libre' : 'Hora manual'}
+                    </button>
+                  </div>
+
+                  {!customTimeMode && modalFreeSlots.length > 0 ? (
+                    <select
+                      value={modalFreeSlots.includes(newTime) ? newTime : modalFreeSlots[0]}
+                      onChange={(e) => setNewTime(e.target.value)}
+                      className="glass-input w-full px-3 py-2 rounded-xl focus:outline-none"
+                    >
+                      {modalFreeSlots.map(slot => (
+                        <option key={slot} value={slot}>{slot} hs (Libre)</option>
+                      ))}
+                    </select>
+                  ) : (
+                    <input
+                      type="time"
+                      value={newTime}
+                      onChange={(e) => setNewTime(e.target.value)}
+                      className="glass-input w-full px-3 py-2 rounded-xl focus:outline-none"
+                    />
+                  )}
                 </div>
               </div>
+
+              {!isModalWorkDay && (
+                <p className="text-[11px] text-amber-300 bg-amber-500/10 border border-amber-500/30 px-3 py-1.5 rounded-xl">
+                  Aviso: La fecha seleccionada no figura dentro de los días de atención habituales.
+                </p>
+              )}
+
+              {hasCustomTimeConflict && (
+                <p className="text-[11px] text-rose-300 bg-rose-500/10 border border-rose-500/30 px-3 py-1.5 rounded-xl">
+                  Ese horario ya tiene un turno activo en la agenda.
+                </p>
+              )}
 
               <div>
                 <label className="block font-semibold text-slate-300 mb-1">Motivo de Consulta</label>
@@ -553,9 +791,10 @@ export const AgendaView: React.FC<AgendaViewProps> = ({
                 </button>
                 <button
                   type="submit"
-                  className="px-4 py-2 rounded-xl bg-gradient-to-r from-teal-500 to-emerald-500 text-slate-950 font-bold hover:from-teal-400 hover:to-emerald-400 shadow-md shadow-teal-500/20"
+                  disabled={isSubmitting}
+                  className="px-4 py-2 rounded-xl bg-gradient-to-r from-teal-500 to-emerald-500 text-slate-950 font-bold hover:from-teal-400 hover:to-emerald-400 shadow-md shadow-teal-500/20 disabled:opacity-60"
                 >
-                  Confirmar Turno
+                  {isSubmitting ? 'Guardando...' : 'Confirmar Turno'}
                 </button>
               </div>
             </form>

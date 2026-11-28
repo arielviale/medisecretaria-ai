@@ -1,27 +1,61 @@
-import React, { useState } from 'react';
-import { User, Phone, ShieldCheck, FileText, Plus, Sparkles, Printer, AlertTriangle, Pill, Stethoscope, Search, Download } from 'lucide-react';
+import React, { useState, useEffect } from 'react';
+import {
+  User,
+  ShieldCheck,
+  FileText,
+  Plus,
+  Printer,
+  AlertTriangle,
+  Pill,
+  Stethoscope,
+  Search,
+  Download,
+  UserPlus,
+  Edit3,
+  X
+} from 'lucide-react';
 import jsPDF from 'jspdf';
-import { Patient, ClinicalRecord, DoctorConfig, Prescription } from '../types';
+import { Patient, ClinicalRecord, DoctorConfig, Prescription, UserRole } from '../types';
+import { formatDisplayDate, formatLicenseNumber, getTodayDateStr } from '../utils/dateTime';
 
 interface PatientMedicalRecordProps {
   patients: Patient[];
   records: ClinicalRecord[];
   config: DoctorConfig;
+  userRole?: UserRole;
   selectedPatientId?: string;
   onSelectPatient: (id: string) => void;
-  onCreateRecord: (record: Omit<ClinicalRecord, 'id'>) => void;
+  onCreateRecord: (record: Omit<ClinicalRecord, 'id'>) => Promise<boolean>;
+  onCreatePatient: (patient: Omit<Patient, 'id' | 'createdAt'>) => Promise<Patient | null>;
+  onUpdatePatient: (id: string, patient: Partial<Patient>) => Promise<Patient | null>;
 }
 
 export const PatientMedicalRecord: React.FC<PatientMedicalRecordProps> = ({
   patients,
   records,
   config,
+  userRole = 'doctor',
   selectedPatientId,
   onSelectPatient,
-  onCreateRecord
+  onCreateRecord,
+  onCreatePatient,
+  onUpdatePatient
 }) => {
+  const canEditClinical = userRole !== 'secretary';
   const [searchTerm, setSearchTerm] = useState('');
   const [showNewRecordForm, setShowNewRecordForm] = useState(false);
+
+  // Patient Modal (Create / Edit)
+  const [patientModalMode, setPatientModalMode] = useState<'create' | 'edit' | null>(null);
+  const [pName, setPName] = useState('');
+  const [pPhone, setPPhone] = useState('');
+  const [pDni, setPDni] = useState('');
+  const [pInsurance, setPInsurance] = useState('Particular');
+  const [pInsuranceNum, setPInsuranceNum] = useState('');
+  const [pBirthDate, setPBirthDate] = useState('');
+  const [pAllergies, setPAllergies] = useState('');
+  const [pHistory, setPHistory] = useState('');
+  const [savingPatient, setSavingPatient] = useState(false);
 
   // New Clinical Note Form state
   const [diagnosis, setDiagnosis] = useState('');
@@ -30,6 +64,7 @@ export const PatientMedicalRecord: React.FC<PatientMedicalRecordProps> = ({
   const [objective, setObjective] = useState('');
   const [assessment, setAssessment] = useState('');
   const [plan, setPlan] = useState('');
+  const [savingRecord, setSavingRecord] = useState(false);
 
   // Prescription Form state
   const [prescriptions, setPrescriptions] = useState<Prescription[]>([
@@ -37,75 +72,175 @@ export const PatientMedicalRecord: React.FC<PatientMedicalRecordProps> = ({
   ]);
   const [labOrders, setLabOrders] = useState<string>('');
 
+  useEffect(() => {
+    if (!patientModalMode) return;
+    const onKeyDown = (e: KeyboardEvent) => {
+      if (e.key === 'Escape') setPatientModalMode(null);
+    };
+    window.addEventListener('keydown', onKeyDown);
+    return () => window.removeEventListener('keydown', onKeyDown);
+  }, [patientModalMode]);
+
   const filteredPatients = patients.filter(p =>
     p.name.toLowerCase().includes(searchTerm.toLowerCase()) ||
     p.dni.includes(searchTerm) ||
     p.insuranceProvider.toLowerCase().includes(searchTerm.toLowerCase())
   );
 
-  const activePatient = patients.find(p => p.id === selectedPatientId) || patients[0];
+  // Evitar fallback peligroso a patients[0] cuando selectedPatientId fue pasado explícitamente y no existe
+  const activePatient = selectedPatientId
+    ? patients.find(p => p.id === selectedPatientId)
+    : patients[0];
+
   const patientRecords = activePatient ? records.filter(r => r.patientId === activePatient.id) : [];
 
+  const openCreatePatientModal = () => {
+    setPatientModalMode('create');
+    setPName('');
+    setPPhone('');
+    setPDni('');
+    setPInsurance(config.acceptedInsurances.includes('Particular') ? 'Particular' : (config.acceptedInsurances[0] || 'Particular'));
+    setPInsuranceNum('-');
+    setPBirthDate('');
+    setPAllergies('');
+    setPHistory('');
+  };
+
+  const openEditPatientModal = () => {
+    if (!activePatient) return;
+    setPatientModalMode('edit');
+    setPName(activePatient.name);
+    setPPhone(activePatient.phone);
+    setPDni(activePatient.dni);
+    setPInsurance(activePatient.insuranceProvider || 'Particular');
+    setPInsuranceNum(activePatient.insuranceNumber || '-');
+    setPBirthDate(activePatient.birthDate || '');
+    setPAllergies(activePatient.allergies || '');
+    setPHistory(activePatient.medicalHistory || '');
+  };
+
+  const handleSavePatient = async (e: React.FormEvent) => {
+    e.preventDefault();
+    if (!pName.trim() || !pPhone.trim()) return;
+    setSavingPatient(true);
+    try {
+      const payload = {
+        name: pName.trim(),
+        phone: pPhone.trim(),
+        dni: pDni.trim() || 'En trámite',
+        insuranceProvider: pInsurance,
+        insuranceNumber: pInsuranceNum.trim() || '-',
+        birthDate: pBirthDate || undefined,
+        allergies: pAllergies.trim() || undefined,
+        medicalHistory: pHistory.trim() || undefined
+      };
+      const result = patientModalMode === 'edit' && activePatient
+        ? await onUpdatePatient(activePatient.id, payload)
+        : await onCreatePatient(payload);
+
+      if (result) {
+        setPatientModalMode(null);
+      }
+    } finally {
+      setSavingPatient(false);
+    }
+  };
+
   const handleAddPrescription = () => {
-    setPrescriptions([...prescriptions, { medication: '', dosage: '', instructions: '' }]);
+    setPrescriptions(prev => [...prev, { medication: '', dosage: '', instructions: '' }]);
   };
 
   const handleRemovePrescription = (index: number) => {
-    setPrescriptions(prescriptions.filter((_, i) => i !== index));
+    setPrescriptions(prev => prev.filter((_, i) => i !== index));
   };
 
-  const handleSaveRecord = (e: React.FormEvent) => {
+  const handleUpdatePrescriptionField = (index: number, field: keyof Prescription, value: string) => {
+    setPrescriptions(prev =>
+      prev.map((item, idx) => (idx === index ? { ...item, [field]: value } : item))
+    );
+  };
+
+  const handleSaveRecord = async (e: React.FormEvent) => {
     e.preventDefault();
-    if (!activePatient || !diagnosis) return;
+    if (!activePatient || !diagnosis.trim()) return;
 
     const validPrescriptions = prescriptions.filter(p => p.medication.trim() !== '');
     const validLabs = labOrders.split('\n').map(l => l.trim()).filter(l => l.length > 0);
 
-    onCreateRecord({
-      patientId: activePatient.id,
-      date: new Date().toISOString().split('T')[0],
-      diagnosis,
-      diagnosisCode,
-      subjective,
-      objective,
-      assessment,
-      plan,
-      prescriptions: validPrescriptions,
-      labOrders: validLabs
-    });
+    setSavingRecord(true);
+    try {
+      const ok = await onCreateRecord({
+        patientId: activePatient.id,
+        date: getTodayDateStr(),
+        diagnosis: diagnosis.trim(),
+        diagnosisCode: diagnosisCode.trim() || undefined,
+        subjective: subjective.trim() || undefined,
+        objective: objective.trim() || undefined,
+        assessment: assessment.trim() || undefined,
+        plan: plan.trim() || undefined,
+        prescriptions: validPrescriptions,
+        labOrders: validLabs
+      });
 
-    setShowNewRecordForm(false);
-    setDiagnosis('');
-    setDiagnosisCode('');
-    setSubjective('');
-    setObjective('');
-    setAssessment('');
-    setPlan('');
-    setPrescriptions([{ medication: '', dosage: '', instructions: '' }]);
-    setLabOrders('');
+      if (ok) {
+        setShowNewRecordForm(false);
+        setDiagnosis('');
+        setDiagnosisCode('');
+        setSubjective('');
+        setObjective('');
+        setAssessment('');
+        setPlan('');
+        setPrescriptions([{ medication: '', dosage: '', instructions: '' }]);
+        setLabOrders('');
+      }
+    } finally {
+      setSavingRecord(false);
+    }
   };
 
-  // Generador de Receta Profesional PDF en cliente
+  const renderWrappedLines = (
+    doc: jsPDF,
+    text: string,
+    x: number,
+    yPos: number,
+    maxWidth: number,
+    lineHeight: number,
+    bottomMargin = 268
+  ): number => {
+    const lines = doc.splitTextToSize(text, maxWidth) as string[];
+    let y = yPos;
+    for (const line of lines) {
+      if (y > bottomMargin) {
+        doc.addPage();
+        y = 22;
+      }
+      doc.text(line, x, y);
+      y += lineHeight;
+    }
+    return y;
+  };
+
+  // Generador de Receta Profesional PDF con paginación y ajuste de líneas
   const exportPrescriptionPDF = (record?: ClinicalRecord) => {
     if (!activePatient) return;
 
     const doc = new jsPDF();
     const activePrescriptions = record ? record.prescriptions : prescriptions.filter(p => p.medication.trim() !== '');
-    const activeLabs = record ? record.labOrders : labOrders.split('\n').filter(l => l.trim() !== '');
+    const activeLabs = record ? record.labOrders : labOrders.split('\n').map(l => l.trim()).filter(l => l !== '');
+    const licenseFormatted = formatLicenseNumber(config.licenseNumber);
 
-    // Layout Header
-    doc.setFillColor(15, 23, 42); // slate-900
+    // Header
+    doc.setFillColor(15, 23, 42);
     doc.rect(0, 0, 210, 40, 'F');
-
     doc.setTextColor(255, 255, 255);
     doc.setFont('helvetica', 'bold');
-    doc.setFontSize(18);
-    doc.text(config.doctorName, 15, 18);
+    doc.setFontSize(17);
+    doc.text(config.doctorName, 15, 16);
 
-    doc.setFontSize(10);
+    doc.setFontSize(9.5);
     doc.setFont('helvetica', 'normal');
-    doc.text(`${config.specialty} | ${config.licenseNumber}`, 15, 26);
-    doc.text(`Consultorio: ${config.consultoryAddress} - Tel: ${config.consultoryPhone}`, 15, 33);
+    doc.text(`${config.specialty} | ${licenseFormatted}`, 15, 24);
+    doc.text(`Consultorio: ${config.consultoryAddress} - Tel: ${config.consultoryPhone}`, 15, 31);
 
     // Patient Info Box
     doc.setDrawColor(203, 213, 225);
@@ -113,116 +248,122 @@ export const PatientMedicalRecord: React.FC<PatientMedicalRecordProps> = ({
     doc.roundedRect(15, 48, 180, 28, 3, 3, 'FD');
 
     doc.setTextColor(15, 23, 42);
-    doc.setFontSize(11);
+    doc.setFontSize(10.5);
     doc.setFont('helvetica', 'bold');
     doc.text(`Paciente: ${activePatient.name}`, 20, 56);
-    doc.text(`DNI: ${activePatient.dni || "N/A"}`, 120, 56);
+    doc.text(`DNI: ${activePatient.dni || 'N/A'}`, 130, 56);
 
     doc.setFont('helvetica', 'normal');
-    doc.text(`Obra Social / Prepaga: ${activePatient.insuranceProvider} (${activePatient.insuranceNumber || "-"})`, 20, 64);
-    doc.text(`Fecha: ${new Date().toLocaleDateString('es-AR')}`, 120, 64);
-
-    doc.text(`Alergias: ${activePatient.allergies || "Ninguna declarada"}`, 20, 71);
+    doc.text(`Cobertura: ${activePatient.insuranceProvider} (${activePatient.insuranceNumber || '-'})`, 20, 63);
+    doc.text(`Fecha: ${formatDisplayDate(record?.date || getTodayDateStr())}`, 130, 63);
+    doc.text(`Alergias: ${activePatient.allergies || 'Ninguna declarada'}`, 20, 70);
 
     let yPos = 88;
+    const contentBottomLimit = 238;
 
-    // Prescriptions Section
     if (activePrescriptions.length > 0) {
       doc.setFont('helvetica', 'bold');
-      doc.setFontSize(13);
-      doc.setTextColor(13, 148, 136); // teal-600
-      doc.text("RECETA MÉDICA / PRESCRIPCIÓN", 15, yPos);
+      doc.setFontSize(12);
+      doc.setTextColor(13, 148, 136);
+      doc.text('RECETA MÉDICA / PRESCRIPCIÓN', 15, yPos);
       doc.line(15, yPos + 2, 195, yPos + 2);
-
-      yPos += 12;
+      yPos += 10;
 
       activePrescriptions.forEach((item, idx) => {
+        if (yPos > contentBottomLimit - 14) {
+          doc.addPage();
+          yPos = 22;
+        }
         doc.setFont('helvetica', 'bold');
-        doc.setFontSize(11);
+        doc.setFontSize(10.5);
         doc.setTextColor(15, 23, 42);
-        doc.text(`${idx + 1}. ${item.medication}`, 20, yPos);
+        yPos = renderWrappedLines(doc, `${idx + 1}. ${item.medication}`, 20, yPos, 170, 5.5, contentBottomLimit);
 
         doc.setFont('helvetica', 'normal');
-        doc.setFontSize(10);
+        doc.setFontSize(9.5);
         doc.setTextColor(71, 85, 105);
-        doc.text(`   Dosis: ${item.dosage} | Indicaciones: ${item.instructions}`, 20, yPos + 6);
-
-        yPos += 16;
+        const detail = `Dosis: ${item.dosage || '-'} | Indicaciones: ${item.instructions || '-'}`;
+        yPos = renderWrappedLines(doc, detail, 24, yPos, 166, 5, contentBottomLimit);
+        yPos += 4;
       });
-
-      yPos += 5;
+      yPos += 4;
     }
 
-    // Lab Orders Section
     if (activeLabs.length > 0) {
+      if (yPos > contentBottomLimit - 20) {
+        doc.addPage();
+        yPos = 22;
+      }
       doc.setFont('helvetica', 'bold');
-      doc.setFontSize(13);
+      doc.setFontSize(12);
       doc.setTextColor(13, 148, 136);
-      doc.text("SOLICITUD DE ESTUDIOS Y LABORATORIO", 15, yPos);
+      doc.text('SOLICITUD DE ESTUDIOS Y LABORATORIO', 15, yPos);
       doc.line(15, yPos + 2, 195, yPos + 2);
+      yPos += 10;
 
-      yPos += 12;
-
-      activeLabs.forEach((lab, idx) => {
+      activeLabs.forEach((lab) => {
         doc.setFont('helvetica', 'normal');
         doc.setFontSize(10);
         doc.setTextColor(15, 23, 42);
-        doc.text(`• ${lab}`, 20, yPos);
-        yPos += 8;
+        yPos = renderWrappedLines(doc, `• ${lab}`, 20, yPos, 170, 5.5, contentBottomLimit);
       });
-
-      yPos += 10;
     }
 
-    // Doctor Signature Box
+    // Firma al pie de la última página sin colisión
+    if (yPos > 240) {
+      doc.addPage();
+    }
     doc.setDrawColor(203, 213, 225);
-    doc.line(130, 250, 190, 250);
+    doc.line(125, 252, 192, 252);
     doc.setFontSize(9);
     doc.setFont('helvetica', 'bold');
     doc.setTextColor(15, 23, 42);
-    doc.text(`Firma y Sello del Médico`, 140, 256);
+    doc.text('Firma y Sello del Médico', 136, 258);
     doc.setFont('helvetica', 'normal');
-    doc.text(config.doctorName, 142, 261);
-    doc.text(config.licenseNumber, 145, 266);
+    doc.text(config.doctorName, 136, 263);
+    doc.text(licenseFormatted, 136, 268);
 
-    doc.save(`Receta_${activePatient.name.replace(/\s+/g, '_')}_${new Date().toISOString().split('T')[0]}.pdf`);
+    const safeName = activePatient.name.replace(/\s+/g, '_');
+    doc.save(`Receta_${safeName}_${getTodayDateStr()}.pdf`);
   };
 
   const exportFullHistoryPDF = () => {
     if (!activePatient) return;
     const doc = new jsPDF();
+    const licenseFormatted = formatLicenseNumber(config.licenseNumber);
 
-    // Header
     doc.setFillColor(15, 23, 42);
     doc.rect(0, 0, 210, 40, 'F');
     doc.setTextColor(255, 255, 255);
     doc.setFont('helvetica', 'bold');
-    doc.setFontSize(16);
-    doc.text(`HISTORIA CLINICA - ${config.doctorName.toUpperCase()}`, 15, 18);
-    doc.setFontSize(10);
+    doc.setFontSize(15);
+    doc.text(`HISTORIA CLÍNICA - ${config.doctorName.toUpperCase()}`, 15, 17);
+    doc.setFontSize(9.5);
     doc.setFont('helvetica', 'normal');
-    doc.text(`${config.specialty} | M.N. ${config.licenseNumber}`, 15, 26);
-    doc.text(`Fecha Emisión: ${new Date().toLocaleDateString('es-AR')}`, 15, 33);
+    doc.text(`${config.specialty} | ${licenseFormatted}`, 15, 25);
+    doc.text(`Fecha Emisión: ${formatDisplayDate(getTodayDateStr())}`, 15, 32);
 
-    // Patient Info
     doc.setDrawColor(203, 213, 225);
     doc.setFillColor(248, 250, 252);
-    doc.roundedRect(15, 48, 180, 32, 3, 3, 'FD');
+    doc.roundedRect(15, 48, 180, 34, 3, 3, 'FD');
     doc.setTextColor(15, 23, 42);
-    doc.setFontSize(11);
+    doc.setFontSize(10.5);
     doc.setFont('helvetica', 'bold');
     doc.text(`Paciente: ${activePatient.name}`, 20, 56);
-    doc.text(`DNI: ${activePatient.dni || "N/A"}`, 120, 56);
+    doc.text(`DNI: ${activePatient.dni || 'N/A'}`, 130, 56);
     doc.setFont('helvetica', 'normal');
-    doc.text(`Cobertura: ${activePatient.insuranceProvider} (${activePatient.insuranceNumber || "-"})`, 20, 63);
-    doc.text(`Tel: ${activePatient.phone}`, 120, 63);
-    doc.text(`Alergias: ${activePatient.allergies || "Sin alergias declaradas"}`, 20, 70);
+    doc.text(`Cobertura: ${activePatient.insuranceProvider} (${activePatient.insuranceNumber || '-'})`, 20, 63);
+    doc.text(`Tel: ${activePatient.phone}`, 130, 63);
+    doc.text(`Alergias: ${activePatient.allergies || 'Sin alergias declaradas'}`, 20, 70);
+    if (activePatient.medicalHistory) {
+      doc.text(`Antecedentes: ${activePatient.medicalHistory.slice(0, 80)}`, 20, 77);
+    }
 
-    let yPos = 90;
+    let yPos = 92;
     doc.setFont('helvetica', 'bold');
     doc.setFontSize(12);
     doc.setTextColor(13, 148, 136);
-    doc.text("REGISTRO EVOLUTIVO CLINICO", 15, yPos);
+    doc.text('REGISTRO EVOLUTIVO CLÍNICO', 15, yPos);
     doc.line(15, yPos + 2, 195, yPos + 2);
     yPos += 10;
 
@@ -230,28 +371,43 @@ export const PatientMedicalRecord: React.FC<PatientMedicalRecordProps> = ({
       doc.setFont('helvetica', 'italic');
       doc.setFontSize(10);
       doc.setTextColor(100);
-      doc.text("Sin consultas registradas hasta la fecha.", 20, yPos);
+      doc.text('Sin consultas registradas hasta la fecha.', 20, yPos);
     } else {
       patientRecords.forEach((r, idx) => {
-        if (yPos > 240) {
+        if (yPos > 250) {
           doc.addPage();
-          yPos = 20;
+          yPos = 22;
         }
         doc.setFont('helvetica', 'bold');
-        doc.setFontSize(11);
+        doc.setFontSize(10.5);
         doc.setTextColor(15, 23, 42);
-        doc.text(`${idx + 1}. Fecha: ${r.date} - Diagnóstico: ${r.diagnosis}`, 20, yPos);
-        yPos += 6;
+        const headerText = `${idx + 1}. ${formatDisplayDate(r.date)} — ${r.diagnosis}${r.diagnosisCode ? ` (${r.diagnosisCode})` : ''}`;
+        yPos = renderWrappedLines(doc, headerText, 20, yPos, 175, 5.5);
+
         doc.setFont('helvetica', 'normal');
-        doc.setFontSize(10);
+        doc.setFontSize(9.5);
         doc.setTextColor(71, 85, 105);
-        if (r.subjective) { doc.text(`   Anamnesis: ${r.subjective}`, 20, yPos); yPos += 6; }
-        if (r.objective) { doc.text(`   Examen Físico: ${r.objective}`, 20, yPos); yPos += 6; }
-        if (r.prescriptions && r.prescriptions.length > 0) {
-          doc.text(`   Prescripción: ${r.prescriptions.map(p => p.medication + ' (' + p.dosage + ')').join(', ')}`, 20, yPos);
-          yPos += 6;
+
+        if (r.subjective) {
+          yPos = renderWrappedLines(doc, `Subjetivo: ${r.subjective}`, 22, yPos, 172, 5);
         }
-        yPos += 6;
+        if (r.objective) {
+          yPos = renderWrappedLines(doc, `Objetivo: ${r.objective}`, 22, yPos, 172, 5);
+        }
+        if (r.assessment) {
+          yPos = renderWrappedLines(doc, `Evaluación: ${r.assessment}`, 22, yPos, 172, 5);
+        }
+        if (r.plan) {
+          yPos = renderWrappedLines(doc, `Plan: ${r.plan}`, 22, yPos, 172, 5);
+        }
+        if (r.prescriptions && r.prescriptions.length > 0) {
+          const rxText = `Prescripción: ${r.prescriptions.map(p => `${p.medication} (${p.dosage})`).join(', ')}`;
+          yPos = renderWrappedLines(doc, rxText, 22, yPos, 172, 5);
+        }
+        if (r.labOrders && r.labOrders.length > 0) {
+          yPos = renderWrappedLines(doc, `Estudios solicitados: ${r.labOrders.join(', ')}`, 22, yPos, 172, 5);
+        }
+        yPos += 5;
       });
     }
 
@@ -264,14 +420,17 @@ export const PatientMedicalRecord: React.FC<PatientMedicalRecordProps> = ({
       <div className="lg:col-span-4 glass-panel rounded-3xl p-4 flex flex-col border border-slate-800 space-y-3">
         <div className="flex items-center justify-between pb-2 border-b border-slate-800">
           <h2 className="text-sm font-bold text-white flex items-center gap-2">
-            <User className="w-4 h-4 text-teal-400" /> Pacientes Registrados
+            <User className="w-4 h-4 text-teal-400" /> Pacientes ({patients.length})
           </h2>
-          <span className="text-[10px] font-extrabold px-2 py-0.5 rounded-full bg-teal-500/20 text-teal-300">
-            {patients.length}
-          </span>
+          <button
+            type="button"
+            onClick={openCreatePatientModal}
+            className="flex items-center gap-1 px-2.5 py-1 rounded-xl bg-teal-500/20 hover:bg-teal-500/30 text-teal-300 border border-teal-500/30 text-[11px] font-bold transition-colors"
+          >
+            <UserPlus className="w-3.5 h-3.5" /> Nuevo
+          </button>
         </div>
 
-        {/* Search Bar */}
         <div className="relative">
           <Search className="w-4 h-4 text-slate-500 absolute left-3 top-3" />
           <input
@@ -283,12 +442,12 @@ export const PatientMedicalRecord: React.FC<PatientMedicalRecordProps> = ({
           />
         </div>
 
-        {/* Patients List */}
         <div className="space-y-2 overflow-y-auto max-h-[600px] pr-1">
           {filteredPatients.map(p => {
             const isSelected = p.id === activePatient?.id;
             return (
               <button
+                type="button"
                 key={p.id}
                 onClick={() => onSelectPatient(p.id)}
                 className={`w-full p-3 rounded-2xl text-left transition-all border ${
@@ -297,16 +456,16 @@ export const PatientMedicalRecord: React.FC<PatientMedicalRecordProps> = ({
                     : 'bg-slate-900/40 border-slate-800/80 hover:bg-slate-800/50'
                 }`}
               >
-                <div className="flex items-center justify-between">
-                  <h3 className="text-xs font-bold text-white">{p.name}</h3>
-                  <span className="text-[10px] font-bold text-teal-400 bg-teal-500/10 px-2 py-0.5 rounded-full">
+                <div className="flex items-center justify-between gap-2">
+                  <h3 className="text-xs font-bold text-white truncate">{p.name}</h3>
+                  <span className="text-[10px] font-bold text-teal-400 bg-teal-500/10 px-2 py-0.5 rounded-full shrink-0">
                     {p.insuranceProvider}
                   </span>
                 </div>
                 <div className="flex items-center gap-3 text-[11px] text-slate-400 mt-1">
-                  <span>DNI: {p.dni || "N/A"}</span>
+                  <span>DNI: {p.dni || 'N/A'}</span>
                   <span>•</span>
-                  <span>{p.phone}</span>
+                  <span className="truncate">{p.phone}</span>
                 </div>
               </button>
             );
@@ -316,16 +475,24 @@ export const PatientMedicalRecord: React.FC<PatientMedicalRecordProps> = ({
 
       {/* Right Patient Profile & Health Record Detail */}
       <div className="lg:col-span-8 space-y-6">
-        {activePatient && (
+        {!activePatient ? (
+          <div className="glass-panel p-10 rounded-3xl border border-slate-800 text-center space-y-3">
+            <ShieldCheck className="w-10 h-10 text-amber-400 mx-auto" />
+            <h3 className="text-sm font-bold text-white">No se encontró la ficha del paciente seleccionado</h3>
+            <p className="text-xs text-slate-400">
+              Seleccioná un paciente de la lista lateral o registrá uno nuevo para consultar o cargar su historia clínica.
+            </p>
+          </div>
+        ) : (
           <>
             {/* Patient Header Card */}
             <div className="glass-panel p-6 rounded-3xl border border-slate-800 flex flex-col md:flex-row items-start md:items-center justify-between gap-4">
               <div className="flex items-center gap-4">
-                <div className="w-14 h-14 rounded-2xl bg-gradient-to-tr from-teal-500 to-emerald-400 flex items-center justify-center font-extrabold text-xl text-slate-950 shadow-lg shadow-teal-500/20">
+                <div className="w-14 h-14 rounded-2xl bg-gradient-to-tr from-teal-500 to-emerald-400 flex items-center justify-center font-extrabold text-xl text-slate-950 shadow-lg shadow-teal-500/20 shrink-0">
                   {activePatient.name.charAt(0)}
                 </div>
                 <div>
-                  <div className="flex items-center gap-2">
+                  <div className="flex items-center gap-2 flex-wrap">
                     <h2 className="text-lg font-extrabold text-white">{activePatient.name}</h2>
                     <span className="text-xs font-bold px-2.5 py-0.5 rounded-full bg-teal-500/20 text-teal-300 border border-teal-500/30">
                       {activePatient.insuranceProvider}
@@ -334,7 +501,7 @@ export const PatientMedicalRecord: React.FC<PatientMedicalRecordProps> = ({
                   <div className="flex items-center gap-3 text-xs text-slate-400 mt-1 flex-wrap">
                     <span>DNI: <strong>{activePatient.dni}</strong></span>
                     <span>•</span>
-                    <span>Afiliado N°: {activePatient.insuranceNumber || "-"}</span>
+                    <span>Afiliado N°: {activePatient.insuranceNumber || '-'}</span>
                     <span>•</span>
                     <span>Teléfono: {activePatient.phone}</span>
                   </div>
@@ -343,18 +510,34 @@ export const PatientMedicalRecord: React.FC<PatientMedicalRecordProps> = ({
 
               <div className="flex items-center gap-2 self-end md:self-center flex-wrap">
                 <button
+                  type="button"
+                  onClick={openEditPatientModal}
+                  className="flex items-center gap-1.5 px-3 py-2 rounded-xl bg-slate-900 hover:bg-slate-800 text-slate-200 border border-slate-700 font-semibold text-xs transition-all"
+                  title="Editar ficha filiatoria y antecedentes"
+                >
+                  <Edit3 className="w-3.5 h-3.5 text-teal-400" /> Editar Ficha
+                </button>
+                <button
+                  type="button"
                   onClick={exportFullHistoryPDF}
                   className="flex items-center gap-1.5 px-3 py-2 rounded-xl bg-slate-900 hover:bg-slate-800 text-teal-300 border border-slate-700 font-semibold text-xs transition-all"
                   title="Exportar Historia Clínica Completa en PDF"
                 >
                   <Download className="w-4 h-4 text-teal-400" /> Exportar HC PDF
                 </button>
-                <button
-                  onClick={() => setShowNewRecordForm(!showNewRecordForm)}
-                  className="flex items-center gap-2 px-4 py-2 rounded-xl bg-gradient-to-r from-teal-500 to-emerald-500 text-slate-950 font-bold text-xs shadow-md shadow-teal-500/20 hover:from-teal-400 hover:to-emerald-400 transition-all"
-                >
-                  <Plus className="w-4 h-4 stroke-[3]" /> Nueva Consulta / Receta
-                </button>
+                {canEditClinical ? (
+                  <button
+                    type="button"
+                    onClick={() => setShowNewRecordForm(!showNewRecordForm)}
+                    className="flex items-center gap-2 px-4 py-2 rounded-xl bg-gradient-to-r from-teal-500 to-emerald-500 text-slate-950 font-bold text-xs shadow-md shadow-teal-500/20 hover:from-teal-400 hover:to-emerald-400 transition-all"
+                  >
+                    <Plus className="w-4 h-4 stroke-[3]" /> Nueva Consulta / Receta
+                  </button>
+                ) : (
+                  <span className="px-3 py-2 rounded-xl bg-slate-900 border border-slate-700 text-slate-400 text-[11px] font-semibold">
+                    Evolución solo Médico
+                  </span>
+                )}
               </div>
             </div>
 
@@ -364,7 +547,7 @@ export const PatientMedicalRecord: React.FC<PatientMedicalRecordProps> = ({
                 <AlertTriangle className="w-5 h-5 text-rose-400 shrink-0" />
                 <div>
                   <span className="font-bold text-rose-300">Alergias Registradas:</span>
-                  <p className="text-slate-200 font-medium">{activePatient.allergies || "Ninguna conocida"}</p>
+                  <p className="text-slate-200 font-medium">{activePatient.allergies || 'Ninguna conocida'}</p>
                 </div>
               </div>
 
@@ -372,7 +555,7 @@ export const PatientMedicalRecord: React.FC<PatientMedicalRecordProps> = ({
                 <Stethoscope className="w-5 h-5 text-teal-400 shrink-0" />
                 <div>
                   <span className="font-bold text-slate-300">Antecedentes Médicos:</span>
-                  <p className="text-slate-200 font-medium">{activePatient.medicalHistory || "Sin antecedentes patológicos"}</p>
+                  <p className="text-slate-200 font-medium">{activePatient.medicalHistory || 'Sin antecedentes patológicos'}</p>
                 </div>
               </div>
             </div>
@@ -386,16 +569,17 @@ export const PatientMedicalRecord: React.FC<PatientMedicalRecordProps> = ({
                   </h3>
                   <button
                     type="button"
+                    aria-label="Cerrar formulario de nueva consulta"
                     onClick={() => setShowNewRecordForm(false)}
                     className="text-slate-400 hover:text-white"
                   >
-                    ✕
+                    <X className="w-4 h-4" />
                   </button>
                 </div>
 
                 <div className="grid grid-cols-1 md:grid-cols-2 gap-3">
                   <div>
-                    <label className="block font-semibold text-slate-300 mb-1">Diagnóstico (CIE-10)</label>
+                    <label className="block font-semibold text-slate-300 mb-1">Diagnóstico Principal</label>
                     <input
                       type="text"
                       required
@@ -418,26 +602,50 @@ export const PatientMedicalRecord: React.FC<PatientMedicalRecordProps> = ({
                   </div>
                 </div>
 
-                <div>
-                  <label className="block font-semibold text-slate-300 mb-1">Subjetivo (Anamnesis / Motivo)</label>
-                  <textarea
-                    rows={2}
-                    placeholder="Refiere cefalea, tos seca de 3 días de evolución..."
-                    value={subjective}
-                    onChange={(e) => setSubjective(e.target.value)}
-                    className="glass-input w-full px-3 py-2 rounded-xl focus:outline-none"
-                  />
-                </div>
+                <div className="grid grid-cols-1 md:grid-cols-2 gap-3">
+                  <div>
+                    <label className="block font-semibold text-slate-300 mb-1">S — Subjetivo (Anamnesis / Motivo)</label>
+                    <textarea
+                      rows={2}
+                      placeholder="Refiere cefalea, tos seca de 3 días de evolución..."
+                      value={subjective}
+                      onChange={(e) => setSubjective(e.target.value)}
+                      className="glass-input w-full px-3 py-2 rounded-xl focus:outline-none"
+                    />
+                  </div>
 
-                <div>
-                  <label className="block font-semibold text-slate-300 mb-1">Objetivo (Examen Físico / Signos Vitales)</label>
-                  <textarea
-                    rows={2}
-                    placeholder="TA 120/80 mmHg, FC 72 lpm, T° 36.6°C, auscultación limpia..."
-                    value={objective}
-                    onChange={(e) => setObjective(e.target.value)}
-                    className="glass-input w-full px-3 py-2 rounded-xl focus:outline-none"
-                  />
+                  <div>
+                    <label className="block font-semibold text-slate-300 mb-1">O — Objetivo (Examen Físico / Signos Vitales)</label>
+                    <textarea
+                      rows={2}
+                      placeholder="TA 120/80 mmHg, FC 72 lpm, T° 36.6°C, auscultación limpia..."
+                      value={objective}
+                      onChange={(e) => setObjective(e.target.value)}
+                      className="glass-input w-full px-3 py-2 rounded-xl focus:outline-none"
+                    />
+                  </div>
+
+                  <div>
+                    <label className="block font-semibold text-slate-300 mb-1">A — Evaluación / Análisis Clínico</label>
+                    <textarea
+                      rows={2}
+                      placeholder="Impresión diagnóstica, evolución o diagnósticos diferenciales..."
+                      value={assessment}
+                      onChange={(e) => setAssessment(e.target.value)}
+                      className="glass-input w-full px-3 py-2 rounded-xl focus:outline-none"
+                    />
+                  </div>
+
+                  <div>
+                    <label className="block font-semibold text-slate-300 mb-1">P — Plan Terapéutico e Indicaciones</label>
+                    <textarea
+                      rows={2}
+                      placeholder="Medidas higiénico-dietéticas, pautas de alarma, próximo control..."
+                      value={plan}
+                      onChange={(e) => setPlan(e.target.value)}
+                      className="glass-input w-full px-3 py-2 rounded-xl focus:outline-none"
+                    />
+                  </div>
                 </div>
 
                 {/* Prescriptions Form Table */}
@@ -462,11 +670,7 @@ export const PatientMedicalRecord: React.FC<PatientMedicalRecordProps> = ({
                           type="text"
                           placeholder="Medicamento (Ej. Amoxicilina 875mg)"
                           value={p.medication}
-                          onChange={(e) => {
-                            const updated = [...prescriptions];
-                            updated[idx].medication = e.target.value;
-                            setPrescriptions(updated);
-                          }}
+                          onChange={(e) => handleUpdatePrescriptionField(idx, 'medication', e.target.value)}
                           className="glass-input w-full px-2.5 py-1.5 rounded-lg text-xs"
                         />
                       </div>
@@ -475,11 +679,7 @@ export const PatientMedicalRecord: React.FC<PatientMedicalRecordProps> = ({
                           type="text"
                           placeholder="Dosis (Ej. 1 comp c/12h)"
                           value={p.dosage}
-                          onChange={(e) => {
-                            const updated = [...prescriptions];
-                            updated[idx].dosage = e.target.value;
-                            setPrescriptions(updated);
-                          }}
+                          onChange={(e) => handleUpdatePrescriptionField(idx, 'dosage', e.target.value)}
                           className="glass-input w-full px-2.5 py-1.5 rounded-lg text-xs"
                         />
                       </div>
@@ -488,11 +688,7 @@ export const PatientMedicalRecord: React.FC<PatientMedicalRecordProps> = ({
                           type="text"
                           placeholder="Indicaciones (Ej. Por 7 días)"
                           value={p.instructions}
-                          onChange={(e) => {
-                            const updated = [...prescriptions];
-                            updated[idx].instructions = e.target.value;
-                            setPrescriptions(updated);
-                          }}
+                          onChange={(e) => handleUpdatePrescriptionField(idx, 'instructions', e.target.value)}
                           className="glass-input w-full px-2.5 py-1.5 rounded-lg text-xs"
                         />
                       </div>
@@ -500,6 +696,7 @@ export const PatientMedicalRecord: React.FC<PatientMedicalRecordProps> = ({
                         {prescriptions.length > 1 && (
                           <button
                             type="button"
+                            aria-label="Eliminar medicamento"
                             onClick={() => handleRemovePrescription(idx)}
                             className="text-rose-400 hover:text-rose-300 font-bold"
                           >
@@ -515,7 +712,7 @@ export const PatientMedicalRecord: React.FC<PatientMedicalRecordProps> = ({
                   <label className="block font-semibold text-slate-300 mb-1">Solicitud de Estudios (1 por línea)</label>
                   <textarea
                     rows={2}
-                    placeholder="Hemograma completo&#10;Rx de Tórax Frente y Perfil"
+                    placeholder={'Hemograma completo\nRx de Tórax Frente y Perfil'}
                     value={labOrders}
                     onChange={(e) => setLabOrders(e.target.value)}
                     className="glass-input w-full px-3 py-2 rounded-xl focus:outline-none"
@@ -532,9 +729,10 @@ export const PatientMedicalRecord: React.FC<PatientMedicalRecordProps> = ({
                   </button>
                   <button
                     type="submit"
-                    className="px-5 py-2 rounded-xl bg-gradient-to-r from-teal-500 to-emerald-500 text-slate-950 font-bold hover:from-teal-400 hover:to-emerald-400"
+                    disabled={savingRecord}
+                    className="px-5 py-2 rounded-xl bg-gradient-to-r from-teal-500 to-emerald-500 text-slate-950 font-bold hover:from-teal-400 hover:to-emerald-400 disabled:opacity-60"
                   >
-                    Guardar Ficha Médica
+                    {savingRecord ? 'Guardando...' : 'Guardar Ficha Médica'}
                   </button>
                 </div>
               </form>
@@ -554,7 +752,7 @@ export const PatientMedicalRecord: React.FC<PatientMedicalRecordProps> = ({
                 patientRecords.map((r) => (
                   <div key={r.id} className="glass-panel p-5 rounded-2xl border border-slate-800 space-y-3">
                     <div className="flex items-center justify-between border-b border-slate-800/80 pb-2">
-                      <div className="flex items-center gap-2">
+                      <div className="flex items-center gap-2 flex-wrap">
                         <span className="font-extrabold text-sm text-teal-300">{r.diagnosis}</span>
                         {r.diagnosisCode && (
                           <span className="text-[10px] font-bold px-2 py-0.5 rounded bg-slate-800 text-slate-400">
@@ -563,11 +761,13 @@ export const PatientMedicalRecord: React.FC<PatientMedicalRecordProps> = ({
                         )}
                       </div>
                       <div className="flex items-center gap-2">
-                        <span className="text-xs text-slate-400 font-medium">{r.date}</span>
+                        <span className="text-xs text-slate-400 font-medium">{formatDisplayDate(r.date)}</span>
                         <button
+                          type="button"
+                          aria-label="Descargar receta en PDF"
                           onClick={() => exportPrescriptionPDF(r)}
                           className="p-1.5 rounded-lg bg-slate-900 hover:bg-slate-800 text-teal-400 border border-slate-700"
-                          title="Descargar Receta en PDF"
+                          title="Descargar Receta / Orden en PDF"
                         >
                           <Printer className="w-4 h-4" />
                         </button>
@@ -576,13 +776,25 @@ export const PatientMedicalRecord: React.FC<PatientMedicalRecordProps> = ({
 
                     {r.subjective && (
                       <p className="text-xs text-slate-300">
-                        <strong className="text-slate-400">Anamnesis:</strong> {r.subjective}
+                        <strong className="text-slate-400">Subjetivo:</strong> {r.subjective}
                       </p>
                     )}
 
                     {r.objective && (
                       <p className="text-xs text-slate-300">
-                        <strong className="text-slate-400">Examen Físico:</strong> {r.objective}
+                        <strong className="text-slate-400">Objetivo:</strong> {r.objective}
+                      </p>
+                    )}
+
+                    {r.assessment && (
+                      <p className="text-xs text-slate-300">
+                        <strong className="text-slate-400">Evaluación:</strong> {r.assessment}
+                      </p>
+                    )}
+
+                    {r.plan && (
+                      <p className="text-xs text-slate-300 whitespace-pre-line">
+                        <strong className="text-slate-400">Plan:</strong> {r.plan}
                       </p>
                     )}
 
@@ -598,6 +810,15 @@ export const PatientMedicalRecord: React.FC<PatientMedicalRecordProps> = ({
                         ))}
                       </div>
                     )}
+
+                    {r.labOrders && r.labOrders.length > 0 && (
+                      <div className="p-3 rounded-xl bg-slate-900/60 border border-slate-800 space-y-1">
+                        <span className="text-[11px] font-bold text-slate-300 block">
+                          Estudios y Laboratorio Solicitados:
+                        </span>
+                        <p className="text-xs text-slate-400">{r.labOrders.join(' • ')}</p>
+                      </div>
+                    )}
                   </div>
                 ))
               )}
@@ -605,6 +826,149 @@ export const PatientMedicalRecord: React.FC<PatientMedicalRecordProps> = ({
           </>
         )}
       </div>
+
+      {/* Modal Nuevo / Editar Paciente */}
+      {patientModalMode && (
+        <div
+          className="fixed inset-0 z-50 bg-slate-950/80 backdrop-blur-sm flex items-center justify-center p-4"
+          role="dialog"
+          aria-modal="true"
+          aria-labelledby="patient-modal-title"
+        >
+          <div className="glass-panel p-6 rounded-3xl max-w-lg w-full border border-slate-700 space-y-4 text-xs">
+            <div className="flex items-center justify-between border-b border-slate-800 pb-3">
+              <h3 id="patient-modal-title" className="text-base font-bold text-white flex items-center gap-2">
+                <UserPlus className="w-5 h-5 text-teal-400" />
+                {patientModalMode === 'edit' ? 'Editar Ficha de Paciente' : 'Registrar Nuevo Paciente'}
+              </h3>
+              <button
+                type="button"
+                aria-label="Cerrar modal de paciente"
+                onClick={() => setPatientModalMode(null)}
+                className="text-slate-400 hover:text-white p-1"
+              >
+                <X className="w-4 h-4" />
+              </button>
+            </div>
+
+            <form onSubmit={handleSavePatient} className="space-y-3">
+              <div className="grid grid-cols-1 sm:grid-cols-2 gap-3">
+                <div>
+                  <label className="block font-semibold text-slate-300 mb-1">Nombre Completo *</label>
+                  <input
+                    type="text"
+                    required
+                    value={pName}
+                    onChange={(e) => setPName(e.target.value)}
+                    placeholder="Ej. Laura Giménez"
+                    className="glass-input w-full px-3 py-2 rounded-xl"
+                  />
+                </div>
+                <div>
+                  <label className="block font-semibold text-slate-300 mb-1">DNI</label>
+                  <input
+                    type="text"
+                    value={pDni}
+                    onChange={(e) => setPDni(e.target.value)}
+                    placeholder="Ej. 35.123.456"
+                    className="glass-input w-full px-3 py-2 rounded-xl"
+                  />
+                </div>
+              </div>
+
+              <div className="grid grid-cols-1 sm:grid-cols-2 gap-3">
+                <div>
+                  <label className="block font-semibold text-slate-300 mb-1">Teléfono WhatsApp *</label>
+                  <input
+                    type="text"
+                    required
+                    value={pPhone}
+                    onChange={(e) => setPPhone(e.target.value)}
+                    placeholder="+549343..."
+                    className="glass-input w-full px-3 py-2 rounded-xl"
+                  />
+                </div>
+                <div>
+                  <label className="block font-semibold text-slate-300 mb-1">Fecha de Nacimiento</label>
+                  <input
+                    type="date"
+                    value={pBirthDate}
+                    onChange={(e) => setPBirthDate(e.target.value)}
+                    className="glass-input w-full px-3 py-2 rounded-xl"
+                  />
+                </div>
+              </div>
+
+              <div className="grid grid-cols-1 sm:grid-cols-2 gap-3">
+                <div>
+                  <label className="block font-semibold text-slate-300 mb-1">Obra Social / Prepaga</label>
+                  <select
+                    value={pInsurance}
+                    onChange={(e) => setPInsurance(e.target.value)}
+                    className="glass-input w-full px-3 py-2 rounded-xl"
+                  >
+                    {(config.acceptedInsurances.length > 0
+                      ? config.acceptedInsurances
+                      : ['Particular', 'OSDE', 'Swiss Medical', 'Galeno', 'Medifé', 'Omint', 'OSER']
+                    ).map(ins => (
+                      <option key={ins} value={ins}>{ins}</option>
+                    ))}
+                  </select>
+                </div>
+                <div>
+                  <label className="block font-semibold text-slate-300 mb-1">N° Afiliado</label>
+                  <input
+                    type="text"
+                    value={pInsuranceNum}
+                    onChange={(e) => setPInsuranceNum(e.target.value)}
+                    placeholder="Ej. 21-394810-02"
+                    className="glass-input w-full px-3 py-2 rounded-xl"
+                  />
+                </div>
+              </div>
+
+              <div>
+                <label className="block font-semibold text-rose-300 mb-1">Alergias Conocidas</label>
+                <input
+                  type="text"
+                  value={pAllergies}
+                  onChange={(e) => setPAllergies(e.target.value)}
+                  placeholder="Ej. Penicilina, Sulfa, Ninguna conocida"
+                  className="glass-input w-full px-3 py-2 rounded-xl"
+                />
+              </div>
+
+              <div>
+                <label className="block font-semibold text-slate-300 mb-1">Antecedentes Médicos</label>
+                <textarea
+                  rows={2}
+                  value={pHistory}
+                  onChange={(e) => setPHistory(e.target.value)}
+                  placeholder="Ej. HTA tratada con Enalapril 10mg, Asma..."
+                  className="glass-input w-full px-3 py-2 rounded-xl"
+                />
+              </div>
+
+              <div className="flex items-center justify-end gap-2 pt-2">
+                <button
+                  type="button"
+                  onClick={() => setPatientModalMode(null)}
+                  className="px-4 py-2 rounded-xl bg-slate-900 text-slate-300 hover:bg-slate-800 font-semibold"
+                >
+                  Cancelar
+                </button>
+                <button
+                  type="submit"
+                  disabled={savingPatient}
+                  className="px-5 py-2 rounded-xl bg-gradient-to-r from-teal-500 to-emerald-500 text-slate-950 font-bold hover:from-teal-400 hover:to-emerald-400 disabled:opacity-60"
+                >
+                  {savingPatient ? 'Guardando...' : patientModalMode === 'edit' ? 'Guardar Cambios' : 'Registrar Paciente'}
+                </button>
+              </div>
+            </form>
+          </div>
+        </div>
+      )}
     </div>
   );
 };

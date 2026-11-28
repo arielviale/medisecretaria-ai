@@ -1,4 +1,4 @@
-import React, { useState, useEffect } from 'react';
+import React, { useState, useEffect, useCallback, useRef } from 'react';
 import { Header } from './components/Header';
 import { Sidebar, TabType } from './components/Sidebar';
 import { AgendaView } from './components/AgendaView';
@@ -9,13 +9,32 @@ import { AnalyticsView } from './components/AnalyticsView';
 import { SettingsView } from './components/SettingsView';
 import { WhatsAppQrModal } from './components/WhatsAppQrModal';
 import { LoginView } from './components/LoginView';
+import { ToastContainer, ToastItem, ToastType } from './components/ToastContainer';
+import { ConfirmDialog } from './components/ConfirmDialog';
 
-import { DoctorConfig, Patient, Appointment, ClinicalRecord, WhatsAppMessage, AppointmentStatus } from './types';
+import {
+  DoctorConfig,
+  Patient,
+  Appointment,
+  ClinicalRecord,
+  WhatsAppMessage,
+  AppointmentStatus,
+  StatsSummary,
+  AuthUser,
+  SystemCapabilities
+} from './types';
+import { getTodayDateStr } from './utils/dateTime';
+import { apiFetch, clearStoredToken } from './utils/api';
 
 export const App: React.FC = () => {
   const [activeTab, setActiveTab] = useState<TabType>('agenda');
   const [isQrModalOpen, setIsQrModalOpen] = useState<boolean>(false);
-  const [isAuthenticated, setIsAuthenticated] = useState<boolean>(() => localStorage.getItem('medi_auth') === 'true');
+  const [isResetDialogOpen, setIsResetDialogOpen] = useState<boolean>(false);
+
+  const [checkingAuth, setCheckingAuth] = useState<boolean>(true);
+  const [isAuthenticated, setIsAuthenticated] = useState<boolean>(false);
+  const [authUser, setAuthUser] = useState<AuthUser | null>(null);
+  const [systemInfo, setSystemInfo] = useState<SystemCapabilities | null>(null);
 
   // App Data States
   const [config, setConfig] = useState<DoctorConfig | null>(null);
@@ -23,19 +42,90 @@ export const App: React.FC = () => {
   const [appointments, setAppointments] = useState<Appointment[]>([]);
   const [records, setRecords] = useState<ClinicalRecord[]>([]);
   const [messages, setMessages] = useState<WhatsAppMessage[]>([]);
-  const [insuranceData, setInsuranceData] = useState<{ name: string; value: number }[]>([]);
+  const [stats, setStats] = useState<StatsSummary | null>(null);
 
   const [selectedPatientId, setSelectedPatientId] = useState<string>('');
   const [activeWhatsAppPhone, setActiveWhatsAppPhone] = useState<string>('+5491168124490');
-  const [loading, setLoading] = useState<boolean>(true);
+  const [loading, setLoading] = useState<boolean>(false);
   const [error, setError] = useState<string | null>(null);
+  const [toasts, setToasts] = useState<ToastItem[]>([]);
 
-  // Fetch initial data from backend API with automatic retry
-  const fetchAllData = async (retries = 3) => {
+  const [lastSeenPatientMsgIds, setLastSeenPatientMsgIds] = useState<Set<string>>(() => new Set());
+  const initializedSeenRef = useRef<boolean>(false);
+
+  const [draftWhatsAppText, setDraftWhatsAppText] = useState<string>('');
+  const [whatsappInitialMode, setWhatsappInitialMode] = useState<'patient' | 'doctor'>('doctor');
+
+  const addToast = useCallback((type: ToastType, message: string) => {
+    const id = `${Date.now()}_${Math.random().toString(36).slice(2, 7)}`;
+    setToasts(prev => [...prev, { id, type, message }]);
+    setTimeout(() => {
+      setToasts(prev => prev.filter(t => t.id !== id));
+    }, 4500);
+  }, []);
+
+  const dismissToast = useCallback((id: string) => {
+    setToasts(prev => prev.filter(t => t.id !== id));
+  }, []);
+
+  const resetSensitiveState = useCallback(() => {
+    setIsAuthenticated(false);
+    setAuthUser(null);
+    setConfig(null);
+    setPatients([]);
+    setAppointments([]);
+    setRecords([]);
+    setMessages([]);
+    setStats(null);
+    setSelectedPatientId('');
+    setError(null);
+    initializedSeenRef.current = false;
+  }, []);
+
+  const handleSessionExpired = useCallback(() => {
+    clearStoredToken();
+    resetSensitiveState();
+    addToast('warning', 'Tu sesión expiró. Por favor iniciá sesión nuevamente.');
+  }, [resetSensitiveState, addToast]);
+
+  // Verificar sesión activa contra /api/auth/me al cargar la app
+  useEffect(() => {
+    let cancelled = false;
+    (async () => {
+      try {
+        const res = await apiFetch('/api/auth/me');
+        if (cancelled) return;
+        if (res.ok) {
+          const data = await res.json();
+          setAuthUser(data.user);
+          setSystemInfo(data.system || null);
+          setIsAuthenticated(true);
+        } else {
+          clearStoredToken();
+          setIsAuthenticated(false);
+        }
+      } catch {
+        if (!cancelled) {
+          setIsAuthenticated(false);
+        }
+      } finally {
+        if (!cancelled) setCheckingAuth(false);
+      }
+    })();
+
+    return () => {
+      cancelled = true;
+    };
+  }, []);
+
+  const fetchAllData = useCallback(async (retries = 3) => {
     try {
       setError(null);
       const fetchJson = async (url: string) => {
-        const res = await fetch(url);
+        const res = await apiFetch(url);
+        if (res.status === 401) {
+          throw new Error('UNAUTHORIZED');
+        }
         if (!res.ok) {
           throw new Error(`HTTP ${res.status}: ${res.statusText || 'Error de conexión con el backend'}`);
         }
@@ -56,149 +146,256 @@ export const App: React.FC = () => {
       setAppointments(apptsRes);
       setRecords(recordsRes);
       setMessages(msgsRes);
-      setInsuranceData(statsRes.insuranceData || []);
+      setStats(statsRes);
 
-      if (patientsRes.length > 0 && !selectedPatientId) {
-        setSelectedPatientId(patientsRes[0].id);
+      if (!initializedSeenRef.current) {
+        initializedSeenRef.current = true;
+        const patientIds = (msgsRes as WhatsAppMessage[])
+          .filter(m => m.sender === 'patient')
+          .map(m => m.id);
+        setLastSeenPatientMsgIds(new Set(patientIds));
       }
 
+      setSelectedPatientId(prev => {
+        if (prev && (patientsRes as Patient[]).some(p => p.id === prev)) return prev;
+        return patientsRes.length > 0 ? patientsRes[0].id : '';
+      });
+
       setLoading(false);
-    } catch (err: any) {
-      console.error("Error al cargar datos del backend, intentos restantes:", retries, err);
+    } catch (err: unknown) {
+      if (err instanceof Error && err.message === 'UNAUTHORIZED') {
+        handleSessionExpired();
+        setLoading(false);
+        return;
+      }
       if (retries > 1) {
-        // Reintentar en 1.5 segundos (útil cuando el servidor en Render se está despertando)
         await new Promise(r => setTimeout(r, 1500));
         return fetchAllData(retries - 1);
       }
-      setError(err?.message || "No se pudo conectar con el servidor backend.");
+      const message = err instanceof Error ? err.message : 'No se pudo conectar con el servidor backend.';
+      setError(message);
       setLoading(false);
+    }
+  }, [handleSessionExpired]);
+
+  useEffect(() => {
+    if (isAuthenticated) {
+      setLoading(true);
+      fetchAllData();
+    }
+  }, [isAuthenticated, fetchAllData]);
+
+  useEffect(() => {
+    if (activeTab === 'whatsapp' && messages.length > 0) {
+      const ids = messages.filter(m => m.sender === 'patient').map(m => m.id);
+      setLastSeenPatientMsgIds(new Set(ids));
+    }
+  }, [activeTab, messages]);
+
+  const unreadCount = activeTab === 'whatsapp'
+    ? 0
+    : messages.filter(m => m.sender === 'patient' && !lastSeenPatientMsgIds.has(m.id)).length;
+
+  const parseErrorResponse = async (res: Response, fallback: string): Promise<string> => {
+    if (res.status === 401) {
+      handleSessionExpired();
+      return 'Sesión expirada.';
+    }
+    try {
+      const body = await res.json();
+      return body?.error || fallback;
+    } catch {
+      return fallback;
     }
   };
 
-  useEffect(() => {
-    fetchAllData();
-  }, []);
-
-  // Update appointment status
-  const handleUpdateStatus = async (id: string, status: AppointmentStatus) => {
+  const handleUpdateStatus = async (id: string, status: AppointmentStatus): Promise<boolean> => {
     try {
-      const res = await fetch(`/api/appointments/${id}`, {
+      const res = await apiFetch(`/api/appointments/${id}`, {
         method: 'PUT',
         headers: { 'Content-Type': 'application/json' },
         body: JSON.stringify({ status })
       });
-      if (res.ok) {
-        fetchAllData();
+      if (!res.ok) {
+        addToast('error', await parseErrorResponse(res, 'No se pudo actualizar el estado del turno.'));
+        return false;
       }
-    } catch (err) {
-      console.error("Error al actualizar estado del turno:", err);
+      await fetchAllData(1);
+      addToast('success', 'Estado del turno actualizado.');
+      return true;
+    } catch {
+      addToast('error', 'Error de red al actualizar el turno.');
+      return false;
     }
   };
 
-  // Create manual appointment
-  const handleCreateAppointment = async (apptData: Partial<Appointment>) => {
+  const handleCreateAppointment = async (apptData: Partial<Appointment>): Promise<{ ok: boolean; error?: string }> => {
     try {
-      const res = await fetch('/api/appointments', {
+      const res = await apiFetch('/api/appointments', {
         method: 'POST',
         headers: { 'Content-Type': 'application/json' },
         body: JSON.stringify(apptData)
       });
-      if (res.ok) {
-        fetchAllData();
+      if (!res.ok) {
+        const msg = await parseErrorResponse(res, 'No se pudo crear el turno.');
+        addToast('error', msg);
+        return { ok: false, error: msg };
       }
-    } catch (err) {
-      console.error("Error al crear turno:", err);
+      await fetchAllData(1);
+      addToast('success', 'Turno agendado correctamente.');
+      return { ok: true };
+    } catch {
+      const msg = 'Error de red al crear el turno.';
+      addToast('error', msg);
+      return { ok: false, error: msg };
     }
   };
 
-  // Process message in WhatsApp Simulator
+  const handleCreatePatient = async (patientData: Omit<Patient, 'id' | 'createdAt'>): Promise<Patient | null> => {
+    try {
+      const res = await apiFetch('/api/patients', {
+        method: 'POST',
+        headers: { 'Content-Type': 'application/json' },
+        body: JSON.stringify(patientData)
+      });
+      if (!res.ok) {
+        addToast('error', await parseErrorResponse(res, 'No se pudo registrar el paciente.'));
+        return null;
+      }
+      const created: Patient = await res.json();
+      await fetchAllData(1);
+      setSelectedPatientId(created.id);
+      addToast('success', `Paciente ${created.name} registrado.`);
+      return created;
+    } catch {
+      addToast('error', 'Error de red al crear el paciente.');
+      return null;
+    }
+  };
+
+  const handleUpdatePatient = async (id: string, patientData: Partial<Patient>): Promise<Patient | null> => {
+    try {
+      const res = await apiFetch(`/api/patients/${id}`, {
+        method: 'PUT',
+        headers: { 'Content-Type': 'application/json' },
+        body: JSON.stringify(patientData)
+      });
+      if (!res.ok) {
+        addToast('error', await parseErrorResponse(res, 'No se pudo actualizar el paciente.'));
+        return null;
+      }
+      const updated: Patient = await res.json();
+      await fetchAllData(1);
+      addToast('success', `Datos de ${updated.name} actualizados.`);
+      return updated;
+    } catch {
+      addToast('error', 'Error de red al actualizar el paciente.');
+      return null;
+    }
+  };
+
   const handleSendMessage = async (phone: string, text: string, name?: string) => {
     try {
-      const res = await fetch('/api/whatsapp/chat', {
+      const res = await apiFetch('/api/whatsapp/chat', {
         method: 'POST',
         headers: { 'Content-Type': 'application/json' },
         body: JSON.stringify({ patientPhone: phone, patientName: name, text })
       });
-      if (res.ok) {
-        fetchAllData();
+      if (!res.ok) {
+        addToast('error', await parseErrorResponse(res, 'Error al procesar el mensaje en el simulador.'));
+        return;
       }
-    } catch (err) {
-      console.error("Error al procesar chat de WhatsApp:", err);
+      const data = await res.json();
+      if (data.botActive === false) {
+        addToast('warning', 'El bot de WhatsApp está pausado en Configuración. El mensaje quedó registrado para respuesta manual.');
+      }
+      await fetchAllData(1);
+    } catch {
+      addToast('error', 'Error de conexión al enviar mensaje de WhatsApp.');
     }
   };
 
-  // Doctor direct manual reply on WhatsApp
   const handleSendDoctorReply = async (phone: string, text: string) => {
     try {
-      const res = await fetch('/api/whatsapp/doctor-reply', {
+      const res = await apiFetch('/api/whatsapp/doctor-reply', {
         method: 'POST',
         headers: { 'Content-Type': 'application/json' },
         body: JSON.stringify({ patientPhone: phone, text })
       });
-      if (res.ok) {
-        fetchAllData();
+      if (!res.ok) {
+        addToast('error', await parseErrorResponse(res, 'No se pudo enviar la respuesta del médico.'));
+        return;
       }
-    } catch (err) {
-      console.error("Error al enviar respuesta del médico:", err);
+      await fetchAllData(1);
+    } catch {
+      addToast('error', 'Error de red al enviar la respuesta del médico.');
     }
   };
 
-  // Create clinical record
-  const handleCreateRecord = async (record: Omit<ClinicalRecord, 'id'>) => {
+  const handleCreateRecord = async (record: Omit<ClinicalRecord, 'id'>): Promise<boolean> => {
     try {
-      const res = await fetch('/api/clinical-records', {
+      const res = await apiFetch('/api/clinical-records', {
         method: 'POST',
         headers: { 'Content-Type': 'application/json' },
         body: JSON.stringify(record)
       });
-      if (res.ok) {
-        fetchAllData();
+      if (!res.ok) {
+        addToast('error', await parseErrorResponse(res, 'No se pudo guardar la evolución clínica.'));
+        return false;
       }
-    } catch (err) {
-      console.error("Error al crear ficha médica:", err);
+      await fetchAllData(1);
+      addToast('success', 'Consulta médica guardada en Historia Clínica.');
+      return true;
+    } catch {
+      addToast('error', 'Error de red al guardar la evolución clínica.');
+      return false;
     }
   };
 
-  // Save config
-  const handleSaveConfig = async (updatedConfig: DoctorConfig) => {
+  const handleSaveConfig = async (updatedConfig: DoctorConfig): Promise<boolean> => {
     try {
-      const res = await fetch('/api/config', {
+      const res = await apiFetch('/api/config', {
         method: 'POST',
         headers: { 'Content-Type': 'application/json' },
         body: JSON.stringify(updatedConfig)
       });
-      if (res.ok) {
-        const data = await res.json();
-        setConfig(data);
+      if (!res.ok) {
+        addToast('error', await parseErrorResponse(res, 'No se pudo guardar la configuración.'));
+        return false;
       }
-    } catch (err) {
-      console.error("Error al guardar configuración:", err);
+      const data = await res.json();
+      setConfig(data);
+      addToast('success', 'Configuración del consultorio actualizada.');
+      return true;
+    } catch {
+      addToast('error', 'Error de red al guardar la configuración.');
+      return false;
     }
   };
 
-  // Reset demo data to factory defaults
-  const handleResetDemo = async () => {
-    if (window.confirm("¿Estás seguro de que deseas reiniciar todos los turnos, conversaciones e historias clínicas de prueba a su estado inicial de fábrica?")) {
-      try {
-        setLoading(true);
-        const res = await fetch('/api/reset-demo', { method: 'POST' });
-        if (res.ok) {
-          await fetchAllData();
-        }
-      } catch (err) {
-        console.error("Error al reiniciar datos demo:", err);
-      } finally {
-        setLoading(false);
+  const confirmResetDemo = async () => {
+    setIsResetDialogOpen(false);
+    try {
+      setLoading(true);
+      const res = await apiFetch('/api/reset-demo', { method: 'POST' });
+      if (!res.ok) {
+        addToast('error', await parseErrorResponse(res, 'No se pudieron reiniciar los datos de prueba.'));
+        return;
       }
+      initializedSeenRef.current = false;
+      await fetchAllData(1);
+      addToast('success', 'Datos de demostración restablecidos al estado inicial.');
+    } catch {
+      addToast('error', 'Error de red al reiniciar los datos de prueba.');
+    } finally {
+      setLoading(false);
     }
   };
 
-  const [draftWhatsAppText, setDraftWhatsAppText] = useState<string>('');
-  const [whatsappInitialMode, setWhatsappInitialMode] = useState<'patient' | 'doctor'>('doctor');
-
-  // Navigation helpers
   const handleOpenPatientRecord = (patientId: string) => {
-    setSelectedPatientId(patientId);
+    if (patientId) {
+      setSelectedPatientId(patientId);
+    }
     setActiveTab('patients');
   };
 
@@ -211,18 +408,44 @@ export const App: React.FC = () => {
     setActiveTab('whatsapp');
   };
 
-  const handleLoginSuccess = () => {
-    localStorage.setItem('medi_auth', 'true');
+  const handleLoginSuccess = (user: AuthUser, system?: SystemCapabilities) => {
+    setAuthUser(user);
+    if (system) setSystemInfo(system);
     setIsAuthenticated(true);
+    setActiveTab('agenda');
   };
 
-  const handleLogout = () => {
-    localStorage.removeItem('medi_auth');
-    setIsAuthenticated(false);
+  const handleLogout = async () => {
+    try {
+      await apiFetch('/api/auth/logout', { method: 'POST' });
+    } catch {
+      // ignore network error on logout
+    } finally {
+      clearStoredToken();
+      resetSensitiveState();
+    }
   };
+
+  if (checkingAuth) {
+    return (
+      <div className="min-h-screen bg-slate-950 text-slate-100 flex items-center justify-center">
+        <div className="text-center space-y-3">
+          <div className="w-12 h-12 rounded-2xl bg-teal-500/20 border border-teal-500/40 text-teal-400 flex items-center justify-center mx-auto animate-pulse">
+            🩺
+          </div>
+          <p className="text-sm font-bold text-slate-300">Verificando sesión segura...</p>
+        </div>
+      </div>
+    );
+  }
 
   if (!isAuthenticated) {
-    return <LoginView onLoginSuccess={handleLoginSuccess} />;
+    return (
+      <>
+        <LoginView onLoginSuccess={handleLoginSuccess} />
+        <ToastContainer toasts={toasts} onDismiss={dismissToast} />
+      </>
+    );
   }
 
   if (loading) {
@@ -247,14 +470,15 @@ export const App: React.FC = () => {
           </div>
           <h2 className="text-lg font-bold text-white">Error de conexión con el Backend</h2>
           <p className="text-sm text-slate-400">
-            {error || "El servidor backend no entregó la configuración esperada."}
+            {error || 'El servidor backend no entregó la configuración esperada.'}
           </p>
           <div className="bg-slate-950 p-3 rounded-lg text-left text-xs font-mono text-slate-300 border border-slate-800">
-            <p className="text-slate-400 mb-1">// Para resolverlo, ejecuta en la terminal:</p>
-            <p className="text-teal-400 font-bold">npm run start</p>
-            <p className="text-slate-400 mt-1 text-[11px]">Esto iniciará tanto el Frontend Vite como el Backend Express en el puerto 3001.</p>
+            <p className="text-slate-400 mb-1">// Para desarrollo local, ejecutá en la terminal:</p>
+            <p className="text-teal-400 font-bold">npm run dev</p>
+            <p className="text-slate-400 mt-1 text-[11px]">Esto iniciará el Frontend Vite (5173) y el Backend Express (3001).</p>
           </div>
           <button
+            type="button"
             onClick={() => {
               setLoading(true);
               fetchAllData();
@@ -268,26 +492,31 @@ export const App: React.FC = () => {
     );
   }
 
-  const todayStr = new Date().toISOString().split('T')[0];
+  const todayStr = getTodayDateStr();
   const todayApptsCount = appointments.filter(a => a.date === todayStr && a.status !== 'cancelled').length;
-  const triagesCount = appointments.filter(a => a.triageSummary && a.triageSummary.symptoms !== 'Pendiente de triaje en conversación').length;
+  const triagesCount = appointments.filter(
+    a => a.triageSummary && a.triageSummary.symptoms !== 'Pendiente de triaje en conversación'
+  ).length;
+
+  const canResetDemo = Boolean(authUser && authUser.role !== 'secretary' && systemInfo?.demoMode !== false);
 
   return (
     <div className="min-h-screen flex flex-col bg-[#090d16] text-slate-100 selection:bg-teal-500 selection:text-slate-950">
       <Header
         config={config}
+        authUser={authUser}
         todayApptsCount={todayApptsCount}
         triagesCount={triagesCount}
         onOpenQrModal={() => setIsQrModalOpen(true)}
         onLogout={handleLogout}
-        onResetDemo={handleResetDemo}
+        onResetDemo={canResetDemo ? () => setIsResetDialogOpen(true) : undefined}
       />
 
       <div className="flex-1 flex flex-col md:flex-row">
         <Sidebar
           activeTab={activeTab}
           setActiveTab={setActiveTab}
-          unreadCount={messages.length}
+          unreadCount={unreadCount}
         />
 
         <main className="flex-1 p-4 md:p-8 overflow-y-auto max-w-7xl mx-auto w-full">
@@ -295,7 +524,7 @@ export const App: React.FC = () => {
             <AgendaView
               appointments={appointments}
               patients={patients}
-              acceptedInsurances={config?.acceptedInsurances}
+              config={config}
               onUpdateStatus={handleUpdateStatus}
               onOpenPatientRecord={handleOpenPatientRecord}
               onOpenWhatsApp={handleOpenWhatsApp}
@@ -323,9 +552,12 @@ export const App: React.FC = () => {
               patients={patients}
               records={records}
               config={config}
+              userRole={authUser?.role}
               selectedPatientId={selectedPatientId}
               onSelectPatient={setSelectedPatientId}
               onCreateRecord={handleCreateRecord}
+              onCreatePatient={handleCreatePatient}
+              onUpdatePatient={handleUpdatePatient}
             />
           )}
 
@@ -334,7 +566,12 @@ export const App: React.FC = () => {
               patients={patients}
               appointments={appointments}
               config={config}
+              authUser={authUser}
+              systemInfo={systemInfo}
               onSendWhatsApp={handleOpenWhatsApp}
+              onCreateRecord={handleCreateRecord}
+              onOpenPatientRecord={handleOpenPatientRecord}
+              onNotify={addToast}
             />
           )}
 
@@ -343,27 +580,43 @@ export const App: React.FC = () => {
               appointments={appointments}
               patients={patients}
               config={config}
-              insuranceData={insuranceData}
+              stats={stats}
             />
           )}
 
           {activeTab === 'settings' && (
             <SettingsView
               config={config}
+              authUser={authUser}
+              systemInfo={systemInfo}
               onSaveConfig={handleSaveConfig}
               onOpenQrModal={() => setIsQrModalOpen(true)}
-              onResetDemo={handleResetDemo}
+              onResetDemo={canResetDemo ? () => setIsResetDialogOpen(true) : undefined}
+              onNotify={addToast}
+              onDataRefresh={() => fetchAllData(1)}
             />
           )}
         </main>
       </div>
 
-      {/* Modal Vincular WhatsApp Business QR */}
       <WhatsAppQrModal
         isOpen={isQrModalOpen}
         onClose={() => setIsQrModalOpen(false)}
         doctorPhone={config.consultoryPhone}
       />
+
+      <ConfirmDialog
+        isOpen={isResetDialogOpen}
+        title="Restablecer datos de demostración"
+        message="¿Estás seguro de que deseas reiniciar todos los turnos, conversaciones de WhatsApp e historias clínicas de prueba a su estado inicial?"
+        confirmLabel="Sí, restablecer"
+        cancelLabel="Cancelar"
+        variant="danger"
+        onConfirm={confirmResetDemo}
+        onCancel={() => setIsResetDialogOpen(false)}
+      />
+
+      <ToastContainer toasts={toasts} onDismiss={dismissToast} />
     </div>
   );
 };
