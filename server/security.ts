@@ -3,9 +3,12 @@ import type { Request, Response, NextFunction } from 'express';
 import type { UserRole } from '../src/types/index.js';
 
 export const SESSION_COOKIE_NAME = 'medi_session';
+export const CSRF_COOKIE_NAME = 'medi_csrf';
 
 export interface JwtPayload {
+  jti: string;
   sub: string;
+  clinicId: string;
   email: string;
   name: string;
   role: UserRole;
@@ -17,6 +20,7 @@ export interface JwtPayload {
 export interface AuthenticatedRequest extends Request {
   authUser?: JwtPayload;
   rawBody?: Buffer;
+  requestId?: string;
 }
 
 export function hashPassword(password: string): string {
@@ -41,6 +45,10 @@ export function verifyPassword(password: string, storedHash: string): boolean {
   } catch {
     return false;
   }
+}
+
+export function hashOpaqueToken(token: string): string {
+  return crypto.createHash('sha256').update(token).digest('hex');
 }
 
 function toBase64Url(input: Buffer | string): string {
@@ -82,7 +90,7 @@ export function signJwt(
 
 export function verifyJwt(token: string, secret: string): JwtPayload | null {
   const parts = (token || '').split('.');
-  if (parts.length !== 3) return null;
+  if (parts.length !== 3 || !secret) return null;
 
   const [headerB64, bodyB64, sigB64] = parts;
   if (!headerB64 || !bodyB64 || !sigB64) return null;
@@ -100,7 +108,13 @@ export function verifyJwt(token: string, secret: string): JwtPayload | null {
 
     const decoded = JSON.parse(fromBase64Url(bodyB64).toString('utf-8')) as JwtPayload;
     const now = Math.floor(Date.now() / 1000);
-    if (typeof decoded.exp !== 'number' || decoded.exp <= now) {
+    if (
+      typeof decoded.exp !== 'number' ||
+      decoded.exp <= now ||
+      !decoded.jti ||
+      !decoded.clinicId ||
+      !decoded.sub
+    ) {
       return null;
     }
     return decoded;
@@ -129,57 +143,125 @@ export function parseCookies(cookieHeader?: string): Record<string, string> {
   return result;
 }
 
-export function extractAuthToken(req: Request): string | null {
+export function extractAuthToken(req: Request): { token: string | null; viaCookie: boolean } {
   const authHeader = req.headers.authorization;
   if (typeof authHeader === 'string' && authHeader.toLowerCase().startsWith('bearer ')) {
     const token = authHeader.slice(7).trim();
-    if (token) return token;
+    if (token) return { token, viaCookie: false };
   }
 
   const cookies = parseCookies(req.headers.cookie);
-  return cookies[SESSION_COOKIE_NAME] || null;
+  const cookieToken = cookies[SESSION_COOKIE_NAME] || null;
+  return { token: cookieToken, viaCookie: Boolean(cookieToken) };
 }
 
-export function setSessionCookie(res: Response, token: string, ttlSeconds: number) {
-  const parts = [
-    `${SESSION_COOKIE_NAME}=${encodeURIComponent(token)}`,
-    'HttpOnly',
-    'SameSite=Lax',
-    'Path=/',
-    `Max-Age=${Math.max(60, Math.floor(ttlSeconds))}`
-  ];
-  if (process.env.NODE_ENV === 'production') {
-    parts.push('Secure');
-  }
-  res.setHeader('Set-Cookie', parts.join('; '));
+export function setAuthCookies(
+  res: Response,
+  jwtToken: string,
+  csrfToken: string,
+  ttlSeconds: number
+) {
+  const isProd = process.env.NODE_ENV === 'production';
+  const maxAge = Math.max(60, Math.floor(ttlSeconds));
+  const securePart = isProd ? '; Secure' : '';
+
+  res.setHeader('Set-Cookie', [
+    `${SESSION_COOKIE_NAME}=${encodeURIComponent(jwtToken)}; HttpOnly; SameSite=Lax; Path=/; Max-Age=${maxAge}${securePart}`,
+    `${CSRF_COOKIE_NAME}=${encodeURIComponent(csrfToken)}; SameSite=Lax; Path=/; Max-Age=${maxAge}${securePart}`
+  ]);
 }
 
-export function clearSessionCookie(res: Response) {
-  const parts = [
-    `${SESSION_COOKIE_NAME}=`,
-    'HttpOnly',
-    'SameSite=Lax',
-    'Path=/',
-    'Max-Age=0'
-  ];
-  if (process.env.NODE_ENV === 'production') {
-    parts.push('Secure');
-  }
-  res.setHeader('Set-Cookie', parts.join('; '));
+export function clearAuthCookies(res: Response) {
+  const isProd = process.env.NODE_ENV === 'production';
+  const securePart = isProd ? '; Secure' : '';
+
+  res.setHeader('Set-Cookie', [
+    `${SESSION_COOKIE_NAME}=; HttpOnly; SameSite=Lax; Path=/; Max-Age=0${securePart}`,
+    `${CSRF_COOKIE_NAME}=; SameSite=Lax; Path=/; Max-Age=0${securePart}`
+  ]);
 }
 
-export function createAuthMiddleware(getSecret: () => string) {
+export function securityHeadersMiddleware(isProd: boolean) {
+  return (_req: Request, res: Response, next: NextFunction) => {
+    res.setHeader('X-Content-Type-Options', 'nosniff');
+    res.setHeader('X-Frame-Options', 'DENY');
+    res.setHeader('Referrer-Policy', 'strict-origin-when-cross-origin');
+    res.setHeader('Permissions-Policy', 'camera=(), geolocation=(), microphone=(self)');
+    res.setHeader(
+      'Content-Security-Policy',
+      "default-src 'self'; script-src 'self'; style-src 'self' 'unsafe-inline' https://fonts.googleapis.com; font-src 'self' https://fonts.gstatic.com data:; img-src 'self' data: https://api.qrserver.com; connect-src 'self'; frame-ancestors 'none'; base-uri 'self'"
+    );
+    if (isProd) {
+      res.setHeader('Strict-Transport-Security', 'max-age=31536000; includeSubDomains');
+    }
+    next();
+  };
+}
+
+/**
+ * Middleware CSRF Double-Submit Cookie para peticiones mutantes autenticadas por cookie.
+ */
+export function createCsrfMiddleware() {
+  const unsafeMethods = new Set(['POST', 'PUT', 'PATCH', 'DELETE']);
+
   return (req: AuthenticatedRequest, res: Response, next: NextFunction) => {
-    const token = extractAuthToken(req);
-    if (!token) {
-      return res.status(401).json({ error: 'Autenticación requerida o sesión expirada.' });
+    if (!unsafeMethods.has(req.method.toUpperCase())) {
+      return next();
     }
-    const payload = verifyJwt(token, getSecret());
-    if (!payload) {
-      return res.status(401).json({ error: 'Autenticación requerida o sesión expirada.' });
+
+    const { viaCookie } = extractAuthToken(req);
+    if (!viaCookie) {
+      // Clientes con Authorization: Bearer no están expuestos a CSRF de navegador
+      return next();
     }
-    req.authUser = payload;
-    return next();
+
+    const cookies = parseCookies(req.headers.cookie);
+    const cookieCsrf = cookies[CSRF_COOKIE_NAME] || '';
+    const headerCsrfRaw = req.headers['x-csrf-token'];
+    const headerCsrf = Array.isArray(headerCsrfRaw) ? (headerCsrfRaw[0] || '') : (headerCsrfRaw || '');
+
+    if (!cookieCsrf || !headerCsrf) {
+      return res.status(403).json({ error: 'Token CSRF inválido o ausente.' });
+    }
+
+    try {
+      const a = Buffer.from(cookieCsrf, 'utf8');
+      const b = Buffer.from(headerCsrf, 'utf8');
+      if (a.length !== b.length || !crypto.timingSafeEqual(a, b)) {
+        return res.status(403).json({ error: 'Token CSRF inválido o ausente.' });
+      }
+      return next();
+    } catch {
+      return res.status(403).json({ error: 'Token CSRF inválido o ausente.' });
+    }
+  };
+}
+
+export function createAuthMiddleware(
+  getSecret: () => string,
+  validateSession: (jti: string, userId: string, clinicId: string) => Promise<boolean>
+) {
+  return async (req: AuthenticatedRequest, res: Response, next: NextFunction) => {
+    try {
+      const { token } = extractAuthToken(req);
+      if (!token) {
+        return res.status(401).json({ error: 'Autenticación requerida o sesión expirada.' });
+      }
+      const payload = verifyJwt(token, getSecret());
+      if (!payload) {
+        return res.status(401).json({ error: 'Autenticación requerida o sesión expirada.' });
+      }
+
+      const active = await validateSession(payload.jti, payload.sub, payload.clinicId);
+      if (!active) {
+        return res.status(401).json({ error: 'Sesión revocada o usuario desactivado.' });
+      }
+
+      req.authUser = payload;
+      return next();
+    } catch (err) {
+      return next(err);
+    }
   };
 }
 

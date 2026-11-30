@@ -1,5 +1,5 @@
 import { getEnvConfig } from './env.js';
-import type { Patient } from '../src/types/index.js';
+import type { DoctorConfig, Patient } from '../src/types/index.js';
 import { synthesizeClinicalSoap, type SoapSynthesisResult } from '../src/utils/clinicalParser.js';
 
 export interface AiSoapResult extends SoapSynthesisResult {
@@ -58,10 +58,6 @@ function mergeWithLocalSafety(parsed: Partial<SoapSynthesisResult>, local: SoapS
   };
 }
 
-/**
- * Sintetiza una ficha clínica SOAP usando Gemini/OpenAI si hay API key configurada,
- * con fallback determinístico local y verificación de seguridad de alergias.
- */
 export async function synthesizeClinicalSoapWithAI(
   dictation: string,
   patient?: Patient
@@ -99,8 +95,8 @@ export async function synthesizeClinicalSoapWithAI(
           };
         }
       }
-    } catch (err) {
-      console.warn('[LLM] Fallback local por error consultando Gemini API:', err);
+    } catch {
+      // Fallback determinístico silencioso
     }
   }
 
@@ -138,8 +134,8 @@ export async function synthesizeClinicalSoapWithAI(
           };
         }
       }
-    } catch (err) {
-      console.warn('[LLM] Fallback local por error consultando OpenAI API:', err);
+    } catch {
+      // Fallback determinístico silencioso
     }
   }
 
@@ -148,4 +144,72 @@ export async function synthesizeClinicalSoapWithAI(
     source: 'local',
     disclaimer: MEDICAL_DISCLAIMER
   };
+}
+
+/**
+ * Genera una respuesta FAQ conversacional contextual con LLM (cuando hay API key), manteniendo
+ * las reglas del consultorio como fuente de verdad. Devuelve null si opera en modo local.
+ */
+export async function generateSecretaryFaqWithLLM(
+  incomingText: string,
+  config: DoctorConfig
+): Promise<string | null> {
+  const env = getEnvConfig();
+  if (env.llmProvider === 'local') return null;
+
+  const prompt = `Sos la secretaría virtual de WhatsApp del consultorio de ${config.doctorName} (${config.specialty}).
+Tono: ${config.aiTone}.
+Datos reales del consultorio (NO inventes datos):
+- Dirección: ${config.consultoryAddress}
+- Teléfono: ${config.consultoryPhone}
+- Obras sociales: ${config.acceptedInsurances.join(', ')}
+- Valor consulta particular: $${config.consultationFee.toLocaleString('es-AR')}
+- Horario: ${config.startTime} a ${config.endTime} (turnos de ${config.intervalMinutes} min)
+
+Responde brevemente en español rioplatense con formato WhatsApp (*negrita*) a este mensaje del paciente, invitándolo a elegir un turno si corresponde. No diagnostiques ni prescribas.
+Mensaje: ${incomingText}`;
+
+  try {
+    if (env.llmProvider === 'gemini' && env.geminiApiKey) {
+      const url = `https://generativelanguage.googleapis.com/v1beta/models/${encodeURIComponent(env.geminiModel)}:generateContent?key=${encodeURIComponent(env.geminiApiKey)}`;
+      const res = await fetch(url, {
+        method: 'POST',
+        headers: { 'Content-Type': 'application/json' },
+        signal: AbortSignal.timeout(8000),
+        body: JSON.stringify({
+          contents: [{ parts: [{ text: prompt }] }],
+          generationConfig: { temperature: 0.3, maxOutputTokens: 250 }
+        })
+      });
+      if (res.ok) {
+        const data = (await res.json()) as { candidates?: Array<{ content?: { parts?: Array<{ text?: string }> } }> };
+        return data.candidates?.[0]?.content?.parts?.[0]?.text?.trim() || null;
+      }
+    }
+
+    if (env.llmProvider === 'openai' && env.openaiApiKey) {
+      const res = await fetch('https://api.openai.com/v1/chat/completions', {
+        method: 'POST',
+        headers: {
+          'Content-Type': 'application/json',
+          Authorization: `Bearer ${env.openaiApiKey}`
+        },
+        signal: AbortSignal.timeout(8000),
+        body: JSON.stringify({
+          model: env.openaiModel,
+          temperature: 0.3,
+          max_tokens: 250,
+          messages: [{ role: 'user', content: prompt }]
+        })
+      });
+      if (res.ok) {
+        const data = (await res.json()) as { choices?: Array<{ message?: { content?: string } }> };
+        return data.choices?.[0]?.message?.content?.trim() || null;
+      }
+    }
+  } catch {
+    return null;
+  }
+
+  return null;
 }

@@ -12,8 +12,14 @@ services:
         value: https://medisecretaria-viale.onrender.com
       - key: JWT_SECRET
         generateValue: true
+      - key: DATA_ENCRYPTION_KEY
+        sync: false
       - key: ENABLE_DEMO_MODE
-        value: "true"
+        value: "false"
+      - key: ADMIN_EMAIL
+        sync: false
+      - key: ADMIN_PASSWORD
+        sync: false
       - key: ALLOWED_ORIGINS
         value: https://medisecretaria-viale.onrender.com
       - key: LLM_PROVIDER
@@ -32,3 +38,9 @@ services:
         sync: false
       - key: WHATSAPP_APP_SECRET
         sync: false
+      - key: WHATSAPP_REMINDER_TEMPLATE_NAME
+        value: recordatorio_turno_24h
+      - key: WHATSAPP_REMINDER_TEMPLATE_LANG
+        value: es_AR
+      - key: PRESCRIPTION_PROVIDER
+        value: none

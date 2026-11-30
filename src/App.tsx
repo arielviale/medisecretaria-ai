@@ -1,12 +1,6 @@
-import React, { useState, useEffect, useCallback, useRef } from 'react';
+import React, { useState, useEffect, useCallback, useRef, Suspense, lazy } from 'react';
 import { Header } from './components/Header';
 import { Sidebar, TabType } from './components/Sidebar';
-import { AgendaView } from './components/AgendaView';
-import { WhatsAppSimulator } from './components/WhatsAppSimulator';
-import { PatientMedicalRecord } from './components/PatientMedicalRecord';
-import { AiClinicalAssistant } from './components/AiClinicalAssistant';
-import { AnalyticsView } from './components/AnalyticsView';
-import { SettingsView } from './components/SettingsView';
 import { WhatsAppQrModal } from './components/WhatsAppQrModal';
 import { LoginView } from './components/LoginView';
 import { ToastContainer, ToastItem, ToastType } from './components/ToastContainer';
@@ -24,10 +18,28 @@ import {
   SystemCapabilities
 } from './types';
 import { getTodayDateStr } from './utils/dateTime';
-import { apiFetch, clearStoredToken } from './utils/api';
+import { apiFetch } from './utils/api';
+import { parseRouteFromLocation, pushRoute } from './utils/router';
+
+// Lazy loading de módulos para mantener bundle inicial liviano (< 500 kB)
+const AgendaView = lazy(() => import('./components/AgendaView').then(m => ({ default: m.AgendaView })));
+const WhatsAppSimulator = lazy(() => import('./components/WhatsAppSimulator').then(m => ({ default: m.WhatsAppSimulator })));
+const PatientMedicalRecord = lazy(() => import('./components/PatientMedicalRecord').then(m => ({ default: m.PatientMedicalRecord })));
+const AiClinicalAssistant = lazy(() => import('./components/AiClinicalAssistant').then(m => ({ default: m.AiClinicalAssistant })));
+const AnalyticsView = lazy(() => import('./components/AnalyticsView').then(m => ({ default: m.AnalyticsView })));
+const SettingsView = lazy(() => import('./components/SettingsView').then(m => ({ default: m.SettingsView })));
+
+const ViewFallback: React.FC = () => (
+  <div className="glass-panel rounded-3xl p-8 border border-slate-800 space-y-4 animate-pulse">
+    <div className="h-6 w-48 bg-slate-800 rounded-xl" />
+    <div className="h-24 bg-slate-900 rounded-2xl" />
+    <div className="h-24 bg-slate-900 rounded-2xl" />
+  </div>
+);
 
 export const App: React.FC = () => {
-  const [activeTab, setActiveTab] = useState<TabType>('agenda');
+  const initialRoute = parseRouteFromLocation();
+  const [activeTab, setActiveTabState] = useState<TabType>(initialRoute.tab);
   const [isQrModalOpen, setIsQrModalOpen] = useState<boolean>(false);
   const [isResetDialogOpen, setIsResetDialogOpen] = useState<boolean>(false);
 
@@ -44,7 +56,7 @@ export const App: React.FC = () => {
   const [messages, setMessages] = useState<WhatsAppMessage[]>([]);
   const [stats, setStats] = useState<StatsSummary | null>(null);
 
-  const [selectedPatientId, setSelectedPatientId] = useState<string>('');
+  const [selectedPatientId, setSelectedPatientIdState] = useState<string>(initialRoute.patientId || '');
   const [activeWhatsAppPhone, setActiveWhatsAppPhone] = useState<string>('+5491168124490');
   const [loading, setLoading] = useState<boolean>(false);
   const [error, setError] = useState<string | null>(null);
@@ -55,6 +67,31 @@ export const App: React.FC = () => {
 
   const [draftWhatsAppText, setDraftWhatsAppText] = useState<string>('');
   const [whatsappInitialMode, setWhatsappInitialMode] = useState<'patient' | 'doctor'>('doctor');
+
+  const setActiveTab = useCallback((tab: TabType) => {
+    setActiveTabState(tab);
+    pushRoute({ tab, patientId: tab === 'patients' ? selectedPatientId : undefined });
+  }, [selectedPatientId]);
+
+  const setSelectedPatientId = useCallback((id: string) => {
+    setSelectedPatientIdState(id);
+    if (activeTab === 'patients') {
+      pushRoute({ tab: 'patients', patientId: id });
+    }
+  }, [activeTab]);
+
+  // Escuchar navegación del navegador (Atrás / Adelante)
+  useEffect(() => {
+    const onPopState = () => {
+      const next = parseRouteFromLocation();
+      setActiveTabState(next.tab);
+      if (next.patientId) {
+        setSelectedPatientIdState(next.patientId);
+      }
+    };
+    window.addEventListener('popstate', onPopState);
+    return () => window.removeEventListener('popstate', onPopState);
+  }, []);
 
   const addToast = useCallback((type: ToastType, message: string) => {
     const id = `${Date.now()}_${Math.random().toString(36).slice(2, 7)}`;
@@ -77,18 +114,16 @@ export const App: React.FC = () => {
     setRecords([]);
     setMessages([]);
     setStats(null);
-    setSelectedPatientId('');
+    setSelectedPatientIdState('');
     setError(null);
     initializedSeenRef.current = false;
   }, []);
 
   const handleSessionExpired = useCallback(() => {
-    clearStoredToken();
     resetSensitiveState();
     addToast('warning', 'Tu sesión expiró. Por favor iniciá sesión nuevamente.');
   }, [resetSensitiveState, addToast]);
 
-  // Verificar sesión activa contra /api/auth/me al cargar la app
   useEffect(() => {
     let cancelled = false;
     (async () => {
@@ -101,7 +136,6 @@ export const App: React.FC = () => {
           setSystemInfo(data.system || null);
           setIsAuthenticated(true);
         } else {
-          clearStoredToken();
           setIsAuthenticated(false);
         }
       } catch {
@@ -156,7 +190,7 @@ export const App: React.FC = () => {
         setLastSeenPatientMsgIds(new Set(patientIds));
       }
 
-      setSelectedPatientId(prev => {
+      setSelectedPatientIdState(prev => {
         if (prev && (patientsRes as Patient[]).some(p => p.id === prev)) return prev;
         return patientsRes.length > 0 ? patientsRes[0].id : '';
       });
@@ -251,7 +285,7 @@ export const App: React.FC = () => {
     }
   };
 
-  const handleCreatePatient = async (patientData: Omit<Patient, 'id' | 'createdAt'>): Promise<Patient | null> => {
+  const handleCreatePatient = async (patientData: Omit<Patient, 'id' | 'clinicId' | 'createdAt'>): Promise<Patient | null> => {
     try {
       const res = await apiFetch('/api/patients', {
         method: 'POST',
@@ -332,7 +366,9 @@ export const App: React.FC = () => {
     }
   };
 
-  const handleCreateRecord = async (record: Omit<ClinicalRecord, 'id'>): Promise<boolean> => {
+  const handleCreateRecord = async (
+    record: Omit<ClinicalRecord, 'id' | 'clinicId' | 'folioNumber' | 'contentHash' | 'createdAt'>
+  ): Promise<boolean> => {
     try {
       const res = await apiFetch('/api/clinical-records', {
         method: 'POST',
@@ -394,9 +430,12 @@ export const App: React.FC = () => {
 
   const handleOpenPatientRecord = (patientId: string) => {
     if (patientId) {
-      setSelectedPatientId(patientId);
+      setSelectedPatientIdState(patientId);
+      pushRoute({ tab: 'patients', patientId });
+    } else {
+      pushRoute({ tab: 'patients' });
     }
-    setActiveTab('patients');
+    setActiveTabState('patients');
   };
 
   const handleOpenWhatsApp = (phone: string, text?: string, mode: 'patient' | 'doctor' = 'doctor') => {
@@ -419,9 +458,8 @@ export const App: React.FC = () => {
     try {
       await apiFetch('/api/auth/logout', { method: 'POST' });
     } catch {
-      // ignore network error on logout
+      // ignore
     } finally {
-      clearStoredToken();
       resetSensitiveState();
     }
   };
@@ -455,7 +493,7 @@ export const App: React.FC = () => {
           <div className="w-12 h-12 rounded-2xl bg-teal-500/20 border border-teal-500/40 text-teal-400 flex items-center justify-center mx-auto animate-bounce">
             🩺
           </div>
-          <p className="text-sm font-bold text-slate-300">Cargando MediSecretaria AI Commercial Pro...</p>
+          <p className="text-sm font-bold text-slate-300">Cargando MediSecretaria AI Pro...</p>
         </div>
       </div>
     );
@@ -498,7 +536,7 @@ export const App: React.FC = () => {
     a => a.triageSummary && a.triageSummary.symptoms !== 'Pendiente de triaje en conversación'
   ).length;
 
-  const canResetDemo = Boolean(authUser && authUser.role !== 'secretary' && systemInfo?.demoMode !== false);
+  const canResetDemo = Boolean(authUser && authUser.role !== 'secretary' && systemInfo?.demoMode === true);
 
   return (
     <div className="min-h-screen flex flex-col bg-[#090d16] text-slate-100 selection:bg-teal-500 selection:text-slate-950">
@@ -512,6 +550,19 @@ export const App: React.FC = () => {
         onResetDemo={canResetDemo ? () => setIsResetDialogOpen(true) : undefined}
       />
 
+      {authUser?.mustChangePassword && (
+        <div className="bg-amber-500/15 border-b border-amber-500/30 px-4 py-2 text-xs text-amber-200 flex items-center justify-between gap-3">
+          <span>⚠️ Estás usando una contraseña temporal. Por seguridad, actualizala en <strong>Configuración → Seguridad de Mi Cuenta</strong>.</span>
+          <button
+            type="button"
+            onClick={() => setActiveTab('settings')}
+            className="px-3 py-1 rounded-lg bg-amber-500 text-slate-950 font-bold shrink-0"
+          >
+            Cambiar ahora
+          </button>
+        </div>
+      )}
+
       <div className="flex-1 flex flex-col md:flex-row">
         <Sidebar
           activeTab={activeTab}
@@ -520,82 +571,85 @@ export const App: React.FC = () => {
         />
 
         <main className="flex-1 p-4 md:p-8 overflow-y-auto max-w-7xl mx-auto w-full">
-          {activeTab === 'agenda' && (
-            <AgendaView
-              appointments={appointments}
-              patients={patients}
-              config={config}
-              onUpdateStatus={handleUpdateStatus}
-              onOpenPatientRecord={handleOpenPatientRecord}
-              onOpenWhatsApp={handleOpenWhatsApp}
-              onCreateAppointment={handleCreateAppointment}
-            />
-          )}
+          <Suspense fallback={<ViewFallback />}>
+            {activeTab === 'agenda' && (
+              <AgendaView
+                appointments={appointments}
+                patients={patients}
+                config={config}
+                onUpdateStatus={handleUpdateStatus}
+                onOpenPatientRecord={handleOpenPatientRecord}
+                onOpenWhatsApp={handleOpenWhatsApp}
+                onCreateAppointment={handleCreateAppointment}
+              />
+            )}
 
-          {activeTab === 'whatsapp' && (
-            <WhatsAppSimulator
-              messages={messages}
-              patients={patients}
-              config={config}
-              activePhone={activeWhatsAppPhone}
-              setActivePhone={setActiveWhatsAppPhone}
-              onSendMessage={handleSendMessage}
-              onSendDoctorReply={handleSendDoctorReply}
-              draftText={draftWhatsAppText}
-              setDraftText={setDraftWhatsAppText}
-              initialMode={whatsappInitialMode}
-            />
-          )}
+            {activeTab === 'whatsapp' && (
+              <WhatsAppSimulator
+                messages={messages}
+                patients={patients}
+                config={config}
+                activePhone={activeWhatsAppPhone}
+                setActivePhone={setActiveWhatsAppPhone}
+                onSendMessage={handleSendMessage}
+                onSendDoctorReply={handleSendDoctorReply}
+                draftText={draftWhatsAppText}
+                setDraftText={setDraftWhatsAppText}
+                initialMode={whatsappInitialMode}
+              />
+            )}
 
-          {activeTab === 'patients' && (
-            <PatientMedicalRecord
-              patients={patients}
-              records={records}
-              config={config}
-              userRole={authUser?.role}
-              selectedPatientId={selectedPatientId}
-              onSelectPatient={setSelectedPatientId}
-              onCreateRecord={handleCreateRecord}
-              onCreatePatient={handleCreatePatient}
-              onUpdatePatient={handleUpdatePatient}
-            />
-          )}
+            {activeTab === 'patients' && (
+              <PatientMedicalRecord
+                patients={patients}
+                records={records}
+                config={config}
+                userRole={authUser?.role}
+                selectedPatientId={selectedPatientId}
+                onSelectPatient={setSelectedPatientId}
+                onCreateRecord={handleCreateRecord}
+                onCreatePatient={handleCreatePatient}
+                onUpdatePatient={handleUpdatePatient}
+                onNotify={addToast}
+              />
+            )}
 
-          {activeTab === 'ai_assistant' && (
-            <AiClinicalAssistant
-              patients={patients}
-              appointments={appointments}
-              config={config}
-              authUser={authUser}
-              systemInfo={systemInfo}
-              onSendWhatsApp={handleOpenWhatsApp}
-              onCreateRecord={handleCreateRecord}
-              onOpenPatientRecord={handleOpenPatientRecord}
-              onNotify={addToast}
-            />
-          )}
+            {activeTab === 'ai_assistant' && (
+              <AiClinicalAssistant
+                patients={patients}
+                appointments={appointments}
+                config={config}
+                authUser={authUser}
+                systemInfo={systemInfo}
+                onSendWhatsApp={handleOpenWhatsApp}
+                onCreateRecord={handleCreateRecord}
+                onOpenPatientRecord={handleOpenPatientRecord}
+                onNotify={addToast}
+              />
+            )}
 
-          {activeTab === 'analytics' && (
-            <AnalyticsView
-              appointments={appointments}
-              patients={patients}
-              config={config}
-              stats={stats}
-            />
-          )}
+            {activeTab === 'analytics' && (
+              <AnalyticsView
+                appointments={appointments}
+                patients={patients}
+                config={config}
+                stats={stats}
+              />
+            )}
 
-          {activeTab === 'settings' && (
-            <SettingsView
-              config={config}
-              authUser={authUser}
-              systemInfo={systemInfo}
-              onSaveConfig={handleSaveConfig}
-              onOpenQrModal={() => setIsQrModalOpen(true)}
-              onResetDemo={canResetDemo ? () => setIsResetDialogOpen(true) : undefined}
-              onNotify={addToast}
-              onDataRefresh={() => fetchAllData(1)}
-            />
-          )}
+            {activeTab === 'settings' && (
+              <SettingsView
+                config={config}
+                authUser={authUser}
+                systemInfo={systemInfo}
+                onSaveConfig={handleSaveConfig}
+                onOpenQrModal={() => setIsQrModalOpen(true)}
+                onResetDemo={canResetDemo ? () => setIsResetDialogOpen(true) : undefined}
+                onNotify={addToast}
+                onDataRefresh={() => fetchAllData(1)}
+              />
+            )}
+          </Suspense>
         </main>
       </div>
 

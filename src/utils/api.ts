@@ -1,34 +1,37 @@
-const TOKEN_KEY = 'medi_jwt_token';
+const CSRF_COOKIE_NAME = 'medi_csrf';
 
-export function getStoredToken(): string | null {
-  try {
-    return sessionStorage.getItem(TOKEN_KEY);
-  } catch {
-    return null;
+function readCookie(name: string): string | null {
+  if (typeof document === 'undefined') return null;
+  const pairs = document.cookie.split(';');
+  for (const pair of pairs) {
+    const idx = pair.indexOf('=');
+    if (idx === -1) continue;
+    const key = pair.slice(0, idx).trim();
+    if (key === name) {
+      const val = pair.slice(idx + 1).trim();
+      try {
+        return decodeURIComponent(val);
+      } catch {
+        return val;
+      }
+    }
   }
+  return null;
 }
 
-export function setStoredToken(token: string) {
-  try {
-    sessionStorage.setItem(TOKEN_KEY, token);
-  } catch {
-    // ignore storage restriction
-  }
-}
-
-export function clearStoredToken() {
-  try {
-    sessionStorage.removeItem(TOKEN_KEY);
-  } catch {
-    // ignore
-  }
-}
-
+/**
+ * Cliente HTTP autenticado con cookies HttpOnly y protección CSRF Double-Submit.
+ * No almacena JWTs en localStorage ni sessionStorage.
+ */
 export async function apiFetch(input: string, init: RequestInit = {}): Promise<Response> {
   const headers = new Headers(init.headers || {});
-  const token = getStoredToken();
-  if (token && !headers.has('Authorization')) {
-    headers.set('Authorization', `Bearer ${token}`);
+  const method = (init.method || 'GET').toUpperCase();
+
+  if (method !== 'GET' && method !== 'HEAD' && method !== 'OPTIONS') {
+    const csrfToken = readCookie(CSRF_COOKIE_NAME);
+    if (csrfToken && !headers.has('X-CSRF-Token')) {
+      headers.set('X-CSRF-Token', csrfToken);
+    }
   }
 
   return fetch(input, {

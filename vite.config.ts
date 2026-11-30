@@ -17,6 +17,26 @@ export default defineConfig(({ mode }) => {
       tailwindcss(),
       ...(isHttps ? [basicSsl()] : []),
     ],
+    build: {
+      rollupOptions: {
+        output: {
+          manualChunks(id) {
+            if (/[/\\]node_modules[/\\](react|react-dom|scheduler)[/\\]/.test(id)) {
+              return 'react-vendor';
+            }
+            if (/[/\\]node_modules[/\\](d3-[^/\\]+|victory-vendor)[/\\]/.test(id)) {
+              return 'd3-vendor';
+            }
+            if (/[/\\]node_modules[/\\]recharts[/\\]/.test(id)) {
+              return 'recharts-vendor';
+            }
+            if (/[/\\]node_modules[/\\]lucide-react[/\\]/.test(id)) {
+              return 'icons-vendor';
+            }
+          },
+        },
+      },
+    },
     server: {
       port: 5173,
       host: true,

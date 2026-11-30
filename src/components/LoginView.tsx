@@ -1,17 +1,44 @@
-import React, { useState } from 'react';
-import { Lock, Mail, ShieldCheck, KeyRound, Sparkles, CheckCircle2, UserCheck, Stethoscope, Users } from 'lucide-react';
+import React, { useState, useEffect } from 'react';
+import { Lock, Mail, ShieldCheck, KeyRound, Sparkles, CheckCircle2, UserCheck, Stethoscope, Users, ArrowLeft } from 'lucide-react';
 import type { AuthUser, SystemCapabilities } from '../types';
-import { setStoredToken } from '../utils/api';
 
 interface LoginViewProps {
   onLoginSuccess: (user: AuthUser, system?: SystemCapabilities) => void;
 }
 
 export const LoginView: React.FC<LoginViewProps> = ({ onLoginSuccess }) => {
-  const [email, setEmail] = useState<string>('dr.gonzalez@medisecretaria.ai');
-  const [password, setPassword] = useState<string>('MediPro2026!');
+  const [email, setEmail] = useState<string>('');
+  const [password, setPassword] = useState<string>('');
+  const [totpCode, setTotpCode] = useState<string>('');
+  const [mfaRequired, setMfaRequired] = useState<boolean>(false);
+  const [demoEnabled, setDemoEnabled] = useState<boolean>(false);
+
+  const [viewMode, setViewMode] = useState<'login' | 'reset'>('login');
+  const [resetToken, setResetToken] = useState<string>('');
+  const [newResetPassword, setNewResetPassword] = useState<string>('');
+  const [resetNotice, setResetNotice] = useState<string | null>(null);
+
   const [loading, setLoading] = useState<boolean>(false);
   const [error, setError] = useState<string | null>(null);
+
+  useEffect(() => {
+    let cancelled = false;
+    (async () => {
+      try {
+        const res = await fetch('/api/health');
+        if (!res.ok || cancelled) return;
+        const data = await res.json();
+        if (!cancelled) {
+          setDemoEnabled(Boolean(data.demoMode));
+        }
+      } catch {
+        // ignore
+      }
+    })();
+    return () => {
+      cancelled = true;
+    };
+  }, []);
 
   const handleSubmit = async (e: React.FormEvent) => {
     e.preventDefault();
@@ -23,16 +50,22 @@ export const LoginView: React.FC<LoginViewProps> = ({ onLoginSuccess }) => {
         method: 'POST',
         headers: { 'Content-Type': 'application/json' },
         credentials: 'include',
-        body: JSON.stringify({ email, password })
+        body: JSON.stringify({
+          email,
+          password,
+          ...(mfaRequired && totpCode ? { totpCode } : {})
+        })
       });
 
       const data = await res.json().catch(() => ({}));
       if (!res.ok) {
+        if (data?.mfaRequired) {
+          setMfaRequired(true);
+        }
         setError(data?.error || 'Credenciales inválidas. Verificá tu correo y contraseña.');
         return;
       }
 
-      if (data.token) setStoredToken(data.token);
       onLoginSuccess(data.user, data.system);
     } catch {
       setError('No se pudo conectar con el servidor de autenticación. Verificá que el backend esté activo.');
@@ -56,10 +89,65 @@ export const LoginView: React.FC<LoginViewProps> = ({ onLoginSuccess }) => {
         setError(data?.error || 'No se pudo iniciar la sesión demo en el servidor.');
         return;
       }
-      if (data.token) setStoredToken(data.token);
       onLoginSuccess(data.user, data.system);
     } catch {
       setError('El servidor backend no responde. Iniciá la aplicación con "npm run dev".');
+    } finally {
+      setLoading(false);
+    }
+  };
+
+  const handleRequestReset = async (e: React.FormEvent) => {
+    e.preventDefault();
+    setLoading(true);
+    setError(null);
+    setResetNotice(null);
+    try {
+      const res = await fetch('/api/auth/request-reset', {
+        method: 'POST',
+        headers: { 'Content-Type': 'application/json' },
+        body: JSON.stringify({ email })
+      });
+      const data = await res.json().catch(() => ({}));
+      if (!res.ok) {
+        setError(data?.error || 'No se pudo procesar la solicitud.');
+        return;
+      }
+      setResetNotice(
+        data.devResetToken
+          ? `Token de desarrollo generado: ${data.devResetToken}`
+          : data.message
+      );
+      if (data.devResetToken) setResetToken(data.devResetToken);
+    } catch {
+      setError('Error de red al solicitar restablecimiento.');
+    } finally {
+      setLoading(false);
+    }
+  };
+
+  const handleConfirmReset = async (e: React.FormEvent) => {
+    e.preventDefault();
+    setLoading(true);
+    setError(null);
+    try {
+      const res = await fetch('/api/auth/reset-password', {
+        method: 'POST',
+        headers: { 'Content-Type': 'application/json' },
+        body: JSON.stringify({ token: resetToken, newPassword: newResetPassword })
+      });
+      const data = await res.json().catch(() => ({}));
+      if (!res.ok) {
+        setError(data?.error || 'No se pudo actualizar la contraseña.');
+        return;
+      }
+      setViewMode('login');
+      setPassword('');
+      setResetToken('');
+      setNewResetPassword('');
+      setResetNotice('Contraseña restablecida. Iniciá sesión con tu nueva clave.');
+    } catch {
+      setError('Error de red al restablecer contraseña.');
     } finally {
       setLoading(false);
     }
@@ -79,15 +167,15 @@ export const LoginView: React.FC<LoginViewProps> = ({ onLoginSuccess }) => {
           </div>
           <div>
             <h1 className="text-base font-bold text-white tracking-wide flex items-center gap-2">
-              MediSecretaria <span className="text-xs font-semibold px-2 py-0.5 rounded-full bg-teal-500/10 text-teal-400 border border-teal-500/20">AI Commercial Pro</span>
+              MediSecretaria <span className="text-xs font-semibold px-2 py-0.5 rounded-full bg-teal-500/10 text-teal-400 border border-teal-500/20">Clinical Pro</span>
             </h1>
-            <p className="text-xs text-slate-400">Sistema Inteligente de Gestión Médica &amp; WhatsApp</p>
+            <p className="text-xs text-slate-400">Gestión de Consultorios, Agenda &amp; WhatsApp</p>
           </div>
         </div>
 
         <div className="hidden sm:flex items-center gap-2 text-xs font-medium text-slate-400 bg-slate-900/80 backdrop-blur px-3 py-1.5 rounded-full border border-slate-800">
           <ShieldCheck className="w-4 h-4 text-teal-400" />
-          <span>Sesión Protegida JWT + RBAC</span>
+          <span>Sesión HttpOnly + CSRF + MFA</span>
         </div>
       </div>
 
@@ -99,9 +187,13 @@ export const LoginView: React.FC<LoginViewProps> = ({ onLoginSuccess }) => {
             <div className="w-12 h-12 rounded-2xl bg-teal-500/10 border border-teal-500/20 text-teal-400 flex items-center justify-center mx-auto mb-3 shadow-inner">
               <Lock className="w-6 h-6" />
             </div>
-            <h2 className="text-xl font-bold text-white">Portal de Acceso Médico</h2>
+            <h2 className="text-xl font-bold text-white">
+              {viewMode === 'login' ? 'Portal de Acceso Médico' : 'Recuperar Contraseña'}
+            </h2>
             <p className="text-xs text-slate-400">
-              Ingresa tus credenciales profesionales para acceder al panel clínico y de pacientes.
+              {viewMode === 'login'
+                ? 'Ingresá tus credenciales profesionales para acceder al panel clínico.'
+                : 'Generá un token de recuperación o ingresá el token recibido.'}
             </p>
           </div>
 
@@ -111,77 +203,174 @@ export const LoginView: React.FC<LoginViewProps> = ({ onLoginSuccess }) => {
             </div>
           )}
 
-          <form onSubmit={handleSubmit} className="space-y-4">
-            <div className="space-y-1.5">
-              <label className="text-xs font-semibold text-slate-300 flex items-center gap-1.5">
-                <Mail className="w-3.5 h-3.5 text-teal-400" />
-                Correo Electrónico Profesional
-              </label>
-              <input
-                type="email"
-                value={email}
-                onChange={(e) => setEmail(e.target.value)}
-                placeholder="ejemplo@medisecretaria.ai"
-                required
-                className="w-full bg-slate-950/80 border border-slate-800 rounded-xl px-4 py-2.5 text-sm text-slate-100 placeholder-slate-500 focus:outline-none focus:border-teal-500/60 focus:ring-1 focus:ring-teal-500/60 transition"
-              />
+          {resetNotice && (
+            <div role="status" className="mb-4 p-3 bg-emerald-500/10 border border-emerald-500/30 rounded-xl text-xs text-emerald-300 text-center font-medium break-all">
+              {resetNotice}
             </div>
+          )}
 
-            <div className="space-y-1.5">
-              <div className="flex items-center justify-between">
+          {viewMode === 'login' ? (
+            <form onSubmit={handleSubmit} className="space-y-4">
+              <div className="space-y-1.5">
                 <label className="text-xs font-semibold text-slate-300 flex items-center gap-1.5">
-                  <KeyRound className="w-3.5 h-3.5 text-teal-400" />
-                  Contraseña
+                  <Mail className="w-3.5 h-3.5 text-teal-400" />
+                  Correo Electrónico Profesional
                 </label>
-                <span className="text-[11px] text-slate-500">Verificada con Scrypt</span>
+                <input
+                  type="email"
+                  value={email}
+                  onChange={(e) => setEmail(e.target.value)}
+                  placeholder="usuario@consultorio.com"
+                  required
+                  className="w-full bg-slate-950/80 border border-slate-800 rounded-xl px-4 py-2.5 text-sm text-slate-100 placeholder-slate-500 focus:outline-none focus:border-teal-500/60 focus:ring-1 focus:ring-teal-500/60 transition"
+                />
               </div>
-              <input
-                type="password"
-                value={password}
-                onChange={(e) => setPassword(e.target.value)}
-                placeholder="••••••••"
-                required
-                className="w-full bg-slate-950/80 border border-slate-800 rounded-xl px-4 py-2.5 text-sm text-slate-100 placeholder-slate-500 focus:outline-none focus:border-teal-500/60 focus:ring-1 focus:ring-teal-500/60 transition"
-              />
-            </div>
 
-            <button
-              type="submit"
-              disabled={loading}
-              className="w-full py-3 px-4 bg-gradient-to-r from-teal-500 to-teal-600 hover:from-teal-400 hover:to-teal-500 text-slate-950 font-bold rounded-xl shadow-lg shadow-teal-500/20 transition transform active:scale-[0.99] flex items-center justify-center gap-2 text-sm disabled:opacity-60"
-            >
-              {loading ? (
-                <span>Validando Credenciales...</span>
-              ) : (
-                <>
-                  <UserCheck className="w-4 h-4" />
-                  <span>Iniciar Sesión Médica</span>
-                </>
+              <div className="space-y-1.5">
+                <div className="flex items-center justify-between">
+                  <label className="text-xs font-semibold text-slate-300 flex items-center gap-1.5">
+                    <KeyRound className="w-3.5 h-3.5 text-teal-400" />
+                    Contraseña
+                  </label>
+                  <button
+                    type="button"
+                    onClick={() => {
+                      setError(null);
+                      setResetNotice(null);
+                      setViewMode('reset');
+                    }}
+                    className="text-[11px] text-teal-400 hover:underline"
+                  >
+                    ¿Olvidaste tu clave?
+                  </button>
+                </div>
+                <input
+                  type="password"
+                  value={password}
+                  onChange={(e) => setPassword(e.target.value)}
+                  placeholder="••••••••"
+                  required
+                  className="w-full bg-slate-950/80 border border-slate-800 rounded-xl px-4 py-2.5 text-sm text-slate-100 placeholder-slate-500 focus:outline-none focus:border-teal-500/60 focus:ring-1 focus:ring-teal-500/60 transition"
+                />
+              </div>
+
+              {mfaRequired && (
+                <div className="space-y-1.5">
+                  <label className="text-xs font-semibold text-amber-300 flex items-center gap-1.5">
+                    <ShieldCheck className="w-3.5 h-3.5 text-amber-400" />
+                    Código de Autenticación 2FA (6 dígitos)
+                  </label>
+                  <input
+                    type="text"
+                    inputMode="numeric"
+                    maxLength={6}
+                    value={totpCode}
+                    onChange={(e) => setTotpCode(e.target.value.replace(/\D/g, ''))}
+                    placeholder="123456"
+                    required
+                    className="w-full bg-slate-950/80 border border-amber-500/40 rounded-xl px-4 py-2.5 text-sm text-center tracking-[0.3em] font-bold text-white focus:outline-none"
+                  />
+                </div>
               )}
-            </button>
-          </form>
 
-          <div className="mt-5 pt-4 border-t border-slate-800/80 space-y-2 text-center">
-            <button
-              type="button"
-              disabled={loading}
-              onClick={() => handleQuickDemoAccess('doctor')}
-              className="w-full py-2.5 px-4 bg-slate-800 hover:bg-slate-700 text-teal-300 font-semibold rounded-xl border border-teal-500/30 transition flex items-center justify-center gap-2 text-xs group disabled:opacity-60"
-            >
-              <Sparkles className="w-4 h-4 text-teal-400 group-hover:rotate-12 transition transform" />
-              <span>⚡ Acceso Demo Médico (Rol Doctor)</span>
-            </button>
+              <button
+                type="submit"
+                disabled={loading}
+                className="w-full py-3 px-4 bg-gradient-to-r from-teal-500 to-teal-600 hover:from-teal-400 hover:to-teal-500 text-slate-950 font-bold rounded-xl shadow-lg shadow-teal-500/20 transition transform active:scale-[0.99] flex items-center justify-center gap-2 text-sm disabled:opacity-60"
+              >
+                {loading ? (
+                  <span>Validando Credenciales...</span>
+                ) : (
+                  <>
+                    <UserCheck className="w-4 h-4" />
+                    <span>Iniciar Sesión Médica</span>
+                  </>
+                )}
+              </button>
+            </form>
+          ) : (
+            <div className="space-y-4">
+              <form onSubmit={handleRequestReset} className="space-y-3">
+                <input
+                  type="email"
+                  required
+                  value={email}
+                  onChange={(e) => setEmail(e.target.value)}
+                  placeholder="Tu correo registrado"
+                  className="w-full bg-slate-950/80 border border-slate-800 rounded-xl px-4 py-2.5 text-xs text-slate-100"
+                />
+                <button
+                  type="submit"
+                  disabled={loading}
+                  className="w-full py-2.5 rounded-xl bg-slate-800 hover:bg-slate-700 text-teal-300 font-bold text-xs border border-teal-500/30"
+                >
+                  Solicitar Token de Restablecimiento
+                </button>
+              </form>
 
-            <button
-              type="button"
-              disabled={loading}
-              onClick={() => handleQuickDemoAccess('secretary')}
-              className="w-full py-2 px-4 bg-slate-900 hover:bg-slate-800 text-slate-300 font-semibold rounded-xl border border-slate-700 transition flex items-center justify-center gap-2 text-xs disabled:opacity-60"
-            >
-              <Users className="w-3.5 h-3.5 text-emerald-400" />
-              <span>Acceso Demo Secretaría (Rol RBAC limitado)</span>
-            </button>
-          </div>
+              <form onSubmit={handleConfirmReset} className="space-y-3 pt-3 border-t border-slate-800">
+                <input
+                  type="text"
+                  required
+                  value={resetToken}
+                  onChange={(e) => setResetToken(e.target.value)}
+                  placeholder="Token recibido"
+                  className="w-full bg-slate-950/80 border border-slate-800 rounded-xl px-4 py-2.5 text-xs text-slate-100"
+                />
+                <input
+                  type="password"
+                  required
+                  minLength={8}
+                  value={newResetPassword}
+                  onChange={(e) => setNewResetPassword(e.target.value)}
+                  placeholder="Nueva contraseña (mín. 8 caracteres, letras y números)"
+                  className="w-full bg-slate-950/80 border border-slate-800 rounded-xl px-4 py-2.5 text-xs text-slate-100"
+                />
+                <button
+                  type="submit"
+                  disabled={loading}
+                  className="w-full py-2.5 rounded-xl bg-teal-500 hover:bg-teal-400 text-slate-950 font-bold text-xs"
+                >
+                  Confirmar Nueva Contraseña
+                </button>
+              </form>
+
+              <button
+                type="button"
+                onClick={() => {
+                  setError(null);
+                  setViewMode('login');
+                }}
+                className="w-full flex items-center justify-center gap-1.5 text-xs text-slate-400 hover:text-white pt-1"
+              >
+                <ArrowLeft className="w-3.5 h-3.5" /> Volver al inicio de sesión
+              </button>
+            </div>
+          )}
+
+          {demoEnabled && viewMode === 'login' && (
+            <div className="mt-5 pt-4 border-t border-slate-800/80 space-y-2 text-center">
+              <button
+                type="button"
+                disabled={loading}
+                onClick={() => handleQuickDemoAccess('doctor')}
+                className="w-full py-2.5 px-4 bg-slate-800 hover:bg-slate-700 text-teal-300 font-semibold rounded-xl border border-teal-500/30 transition flex items-center justify-center gap-2 text-xs group disabled:opacity-60"
+              >
+                <Sparkles className="w-4 h-4 text-teal-400 group-hover:rotate-12 transition transform" />
+                <span>⚡ Acceso Demo Médico (Rol Doctor)</span>
+              </button>
+
+              <button
+                type="button"
+                disabled={loading}
+                onClick={() => handleQuickDemoAccess('secretary')}
+                className="w-full py-2 px-4 bg-slate-900 hover:bg-slate-800 text-slate-300 font-semibold rounded-xl border border-slate-700 transition flex items-center justify-center gap-2 text-xs disabled:opacity-60"
+              >
+                <Users className="w-3.5 h-3.5 text-emerald-400" />
+                <span>Acceso Demo Secretaría (Rol RBAC limitado)</span>
+              </button>
+            </div>
+          )}
         </div>
       </div>
 
@@ -192,8 +381,8 @@ export const LoginView: React.FC<LoginViewProps> = ({ onLoginSuccess }) => {
               <Lock className="w-4 h-4" />
             </div>
             <div>
-              <p className="text-xs font-bold text-slate-200">Auth JWT + Scrypt</p>
-              <p className="text-[11px] text-slate-400">Cookies HttpOnly y control por sesión</p>
+              <p className="text-xs font-bold text-slate-200">Cookies HttpOnly + CSRF</p>
+              <p className="text-[11px] text-slate-400">Sesiones revocables y bloqueo ante fallos</p>
             </div>
           </div>
 
@@ -202,8 +391,8 @@ export const LoginView: React.FC<LoginViewProps> = ({ onLoginSuccess }) => {
               <ShieldCheck className="w-4 h-4" />
             </div>
             <div>
-              <p className="text-xs font-bold text-slate-200">RBAC y Auditoría</p>
-              <p className="text-[11px] text-slate-400">Trazabilidad clínica Ley 25.326</p>
+              <p className="text-xs font-bold text-slate-200">Auditoría Hash-Encadenada</p>
+              <p className="text-[11px] text-slate-400">Trazabilidad append-only y folio clínico</p>
             </div>
           </div>
 
@@ -212,8 +401,8 @@ export const LoginView: React.FC<LoginViewProps> = ({ onLoginSuccess }) => {
               <CheckCircle2 className="w-4 h-4" />
             </div>
             <div>
-              <p className="text-xs font-bold text-slate-200">Cloud API &amp; IA Real</p>
-              <p className="text-[11px] text-slate-400">Listo para Gemini, OpenAI y Meta WA</p>
+              <p className="text-xs font-bold text-slate-200">Multi-Clínica &amp; PostgreSQL</p>
+              <p className="text-[11px] text-slate-400">Aislamiento por clínica y backups verificados</p>
             </div>
           </div>
         </div>

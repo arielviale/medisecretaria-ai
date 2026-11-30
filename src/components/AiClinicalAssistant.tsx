@@ -42,7 +42,9 @@ interface AiClinicalAssistantProps {
   authUser?: AuthUser | null;
   systemInfo?: SystemCapabilities | null;
   onSendWhatsApp: (phone: string, text?: string, mode?: 'patient' | 'doctor') => void;
-  onCreateRecord: (record: Omit<ClinicalRecord, 'id'>) => Promise<boolean>;
+  onCreateRecord: (
+    record: Omit<ClinicalRecord, 'id' | 'clinicId' | 'folioNumber' | 'contentHash' | 'createdAt'>
+  ) => Promise<boolean>;
   onOpenPatientRecord: (patientId: string) => void;
   onNotify?: (type: ToastType, message: string) => void;
 }

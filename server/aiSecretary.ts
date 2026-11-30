@@ -1,5 +1,6 @@
-import { Database, db as defaultDb } from './db.js';
+import type { DataRepository } from './repository.js';
 import { getAvailableSlotsForDate, getNextAvailableDays, hasAppointmentConflict } from './availability.js';
+import { generateSecretaryFaqWithLLM } from './llmService.js';
 import { DoctorConfig, TriageSummary, WhatsAppMessage } from '../src/types/index.js';
 import { addDaysToDateStr, formatDisplayDate, getTodayDateStr } from '../src/utils/dateTime.js';
 
@@ -13,43 +14,51 @@ interface GeneratedReply {
 }
 
 /**
- * Motor de Inteligencia Artificial para la Secretaria Virtual de WhatsApp.
+ * Motor multi-tenant de la Secretaria Virtual de WhatsApp.
  */
 export class AISecretaryEngine {
-  constructor(private database: Database = defaultDb) {}
+  constructor(private repo: DataRepository) {}
 
-  /**
-   * Procesa un mensaje entrante de un paciente y genera la respuesta automática de la Secretaria IA.
-   * Si el bot está desactivado en configuración, guarda el mensaje del paciente y devuelve null.
-   */
   public async processPatientMessage(
+    clinicId: string,
     patientPhone: string,
     patientName: string,
-    text: string
+    text: string,
+    externalMessageId?: string
   ): Promise<WhatsAppMessage | null> {
-    this.database.addMessage({
+    if (externalMessageId) {
+      const alreadyProcessed = await this.repo.hasProcessedWebhookMessage(clinicId, externalMessageId);
+      if (alreadyProcessed) {
+        return null;
+      }
+      await this.repo.markWebhookMessageProcessed(clinicId, externalMessageId);
+    }
+
+    await this.repo.addMessage(clinicId, {
       patientPhone,
       patientName: patientName || 'Paciente',
       sender: 'patient',
       text,
-      timestamp: new Date().toISOString()
+      timestamp: new Date().toISOString(),
+      externalMessageId
     });
 
-    const config = this.database.getConfig();
-    if (!config.whatsappBotActive) {
+    const clinic = await this.repo.getClinic(clinicId);
+    if (!clinic || !clinic.whatsappBotActive) {
       return null;
     }
 
-    const chatHistory = this.database.getMessages(patientPhone);
-    const reply = await this.generateAIResponse(patientPhone, patientName, text, chatHistory, config);
+    const chatHistory = await this.repo.getMessages(clinicId, patientPhone);
+    const reply = await this.generateAIResponse(clinicId, patientPhone, patientName, text, chatHistory, clinic);
 
-    const assistantMsg = this.database.addMessage({
+    const assistantMsg = await this.repo.addMessage(clinicId, {
       patientPhone,
       patientName: patientName || 'Paciente',
       sender: 'assistant',
       text: reply.text,
       timestamp: new Date().toISOString(),
       intent: reply.intent,
+      deliveryStatus: 'queued',
       metadata: reply.metadata
     });
 
@@ -67,16 +76,20 @@ export class AISecretaryEngine {
     return `¡Hola${cleanName}! 👋 Soy la Secretaria Virtual del *${config.doctorName}* (${config.specialty}).`;
   }
 
-  private getTargetDateAndSlots(incomingTextLower: string, history: WhatsAppMessage[], config: DoctorConfig): {
+  private async getTargetDateAndSlots(
+    clinicId: string,
+    incomingTextLower: string,
+    history: WhatsAppMessage[],
+    config: DoctorConfig
+  ): Promise<{
     targetDate: string;
     dateLabel: string;
     slots: string[];
-  } {
+  }> {
     const todayStr = getTodayDateStr();
     const tomorrowStr = addDaysToDateStr(todayStr, 1);
-    const appointments = this.database.getAppointments();
+    const appointments = await this.repo.getAppointments(clinicId);
 
-    // Si el paciente pidió explícitamente mañana
     if (incomingTextLower.includes('mañana') || incomingTextLower.includes('manana')) {
       const tomorrowAvail = getAvailableSlotsForDate(tomorrowStr, config, appointments);
       if (tomorrowAvail.isWorkDay && tomorrowAvail.slots.length > 0) {
@@ -88,7 +101,6 @@ export class AISecretaryEngine {
       }
     }
 
-    // Si hay una fecha ofrecida en el último mensaje del asistente, mantenerla para selección
     const lastOffered = [...history]
       .reverse()
       .find(m => m.sender === 'assistant' && m.metadata?.offeredDate);
@@ -106,7 +118,6 @@ export class AISecretaryEngine {
       }
     }
 
-    // Buscar disponibilidad para hoy (sin horarios ya pasados)
     const todayAvail = getAvailableSlotsForDate(todayStr, config, appointments, {
       excludePastIfToday: true
     });
@@ -118,7 +129,6 @@ export class AISecretaryEngine {
       };
     }
 
-    // Si hoy no hay cupo o no es día laboral, buscar próximo día hábil con disponibilidad
     const nextDays = getNextAvailableDays(config, appointments, 14, tomorrowStr);
     if (nextDays.length > 0) {
       const next = nextDays[0];
@@ -140,6 +150,7 @@ export class AISecretaryEngine {
   }
 
   private async generateAIResponse(
+    clinicId: string,
     phone: string,
     name: string,
     incomingText: string,
@@ -147,16 +158,22 @@ export class AISecretaryEngine {
     config: DoctorConfig
   ): Promise<GeneratedReply> {
     const textLower = incomingText.toLowerCase();
-    const existingPatient = this.database.getPatientByPhone(phone);
+    const existingPatient = await this.repo.getPatientByPhone(clinicId, phone);
+    const allAppts = await this.repo.getAppointments(clinicId);
     const patientAppointments = existingPatient
-      ? this.database.getAppointments().filter(a => a.patientId === existingPatient.id && a.status === 'confirmed')
+      ? allAppts.filter(a => a.patientId === existingPatient.id && a.status === 'confirmed')
       : [];
 
-    // CASO 1: Cancelación de turno
-    if (textLower.includes('cancelar') || textLower.includes('canceló') || textLower.includes('cancelo') || textLower.includes('bajar el turno')) {
+    // CASO 1: Cancelación
+    if (
+      textLower.includes('cancelar') ||
+      textLower.includes('canceló') ||
+      textLower.includes('cancelo') ||
+      textLower.includes('bajar el turno')
+    ) {
       if (patientAppointments.length > 0) {
         const apptToCancel = patientAppointments[0];
-        this.database.updateAppointment(apptToCancel.id, { status: 'cancelled' });
+        await this.repo.updateAppointment(clinicId, apptToCancel.id, { status: 'cancelled' });
         return {
           intent: 'cancel_booking',
           text: `Entendido ${name || ''}. He cancelado tu turno registrado para el día ${formatDisplayDate(apptToCancel.date)} a las *${apptToCancel.time} hs*.\n\nSi necesitás agendar una nueva fecha en el futuro, escribime sin problema. ¡Que tengas un excelente día! 👋`
@@ -169,35 +186,68 @@ export class AISecretaryEngine {
     }
 
     // CASO 2: Preguntas frecuentes
-    if (textLower.includes('dónde') || textLower.includes('donde') || textLower.includes('dirección') || textLower.includes('direccion') || textLower.includes('ubicacion') || textLower.includes('ubicación')) {
+    if (
+      textLower.includes('dónde') ||
+      textLower.includes('donde') ||
+      textLower.includes('dirección') ||
+      textLower.includes('direccion') ||
+      textLower.includes('ubicacion') ||
+      textLower.includes('ubicación')
+    ) {
+      const llmReply = await generateSecretaryFaqWithLLM(incomingText, config);
       return {
         intent: 'faq_location',
-        text: `📍 El consultorio del *${config.doctorName}* queda en: *${config.consultoryAddress}*.\n\nPara consultas telefónicas podés comunicarte al ${config.consultoryPhone}. ¿Querés que te ayude a agendar un turno?`
+        text:
+          llmReply ||
+          `📍 El consultorio del *${config.doctorName}* queda en: *${config.consultoryAddress}*.\n\nPara consultas telefónicas podés comunicarte al ${config.consultoryPhone}. ¿Querés que te ayude a agendar un turno?`
       };
     }
 
-    if (textLower.includes('obra social') || textLower.includes('prepaga') || textLower.includes('cobertura') || textLower.includes('osde') || textLower.includes('swiss')) {
+    if (
+      textLower.includes('obra social') ||
+      textLower.includes('prepaga') ||
+      textLower.includes('cobertura') ||
+      textLower.includes('osde') ||
+      textLower.includes('swiss')
+    ) {
       const insurancesList = config.acceptedInsurances.join(', ');
+      const llmReply = await generateSecretaryFaqWithLLM(incomingText, config);
       return {
         intent: 'faq_insurance',
-        text: `🩺 El *${config.doctorName}* trabaja con las siguientes obras sociales y prepagas:\n*${insurancesList}*.\n\nSi tu obra social no figura en la lista, atendemos en forma Particular (Valor consulta: $${config.consultationFee.toLocaleString('es-AR')}). ¿Te gustaría agendar un turno?`
+        text:
+          llmReply ||
+          `🩺 El *${config.doctorName}* trabaja con las siguientes obras sociales y prepagas:\n*${insurancesList}*.\n\nSi tu obra social no figura en la lista, atendemos en forma Particular (Valor consulta: $${config.consultationFee.toLocaleString('es-AR')}). ¿Te gustaría agendar un turno?`
       };
     }
 
-    if (textLower.includes('precio') || textLower.includes('arancel') || textLower.includes('cuanto sale') || textLower.includes('cuánto sale') || textLower.includes('cuánto cuesta') || textLower.includes('cuanto cuesta')) {
+    if (
+      textLower.includes('precio') ||
+      textLower.includes('arancel') ||
+      textLower.includes('cuanto sale') ||
+      textLower.includes('cuánto sale') ||
+      textLower.includes('cuánto cuesta') ||
+      textLower.includes('cuanto cuesta')
+    ) {
+      const llmReply = await generateSecretaryFaqWithLLM(incomingText, config);
       return {
         intent: 'faq_price',
-        text: `El valor de la consulta médica particular con el *${config.doctorName}* es de *$${config.consultationFee.toLocaleString('es-AR')}* (aceptamos efectivo, transferencia y débito).\n\nTambién atendemos por Obra Social/Prepaga (${config.acceptedInsurances.filter(i => i !== 'Particular').join(', ')}). ¿Querés reservar un turno?`
+        text:
+          llmReply ||
+          `El valor de la consulta médica particular con el *${config.doctorName}* es de *$${config.consultationFee.toLocaleString('es-AR')}* (aceptamos efectivo, transferencia y débito).\n\nTambién atendemos por Obra Social/Prepaga (${config.acceptedInsurances.filter(i => i !== 'Particular').join(', ')}). ¿Querés reservar un turno?`
       };
     }
 
-    // Contexto previo para saber si el bot ofreció horarios o pidió triaje
     const lastAssistantMsg = [...history].reverse().find(m => m.sender === 'assistant');
     const offeredSlots =
       lastAssistantMsg?.intent === 'offer_slots' ||
       Boolean(lastAssistantMsg?.text.includes('disponibles') || lastAssistantMsg?.text.includes('horarios') || lastAssistantMsg?.text.includes('cómodo'));
 
-    const { targetDate, dateLabel, slots: availableSlots } = this.getTargetDateAndSlots(textLower, history, config);
+    const { targetDate, dateLabel, slots: availableSlots } = await this.getTargetDateAndSlots(
+      clinicId,
+      textLower,
+      history,
+      config
+    );
     const requestedTime = this.extractRequestedTime(incomingText);
 
     // CASO 3: Selección de horario
@@ -219,9 +269,8 @@ export class AISecretaryEngine {
       }
 
       const requestedHour = requestedTime.timeStr.slice(0, 2);
-      const matchedSlot = availableSlots.find(slot =>
-        slot === requestedTime.timeStr ||
-        (requestedTime.hourOnly && slot.startsWith(`${requestedHour}:`))
+      const matchedSlot = availableSlots.find(
+        slot => slot === requestedTime.timeStr || (requestedTime.hourOnly && slot.startsWith(`${requestedHour}:`))
       );
 
       if (!matchedSlot) {
@@ -232,8 +281,8 @@ export class AISecretaryEngine {
         };
       }
 
-      // Doble chequeo anti-overbooking
-      if (hasAppointmentConflict(targetDate, matchedSlot, this.database.getAppointments())) {
+      const currentAppts = await this.repo.getAppointments(clinicId);
+      if (hasAppointmentConflict(targetDate, matchedSlot, currentAppts)) {
         return {
           intent: 'offer_slots',
           metadata: { offeredDate: targetDate },
@@ -241,14 +290,14 @@ export class AISecretaryEngine {
         };
       }
 
-      const patient = this.database.findOrCreatePatient({
+      const patient = await this.repo.findOrCreatePatient(clinicId, {
         name: name || 'Paciente WhatsApp',
         phone,
         dni: 'En trámite',
         insuranceProvider: 'Particular'
       });
 
-      const newAppt = this.database.createAppointment({
+      const newAppt = await this.repo.createAppointment(clinicId, {
         patientId: patient.id,
         patientName: patient.name,
         patientPhone: patient.phone,
@@ -272,34 +321,31 @@ export class AISecretaryEngine {
       };
     }
 
-    // CASO 4: Respuesta de triaje (DNI / Síntomas / Obra social)
+    // CASO 4: Respuesta de triaje
     const awaitingTriage = lastAssistantMsg?.intent === 'request_triage';
     const looksLikeTriage = Boolean(
       incomingText.match(/\d{7,8}/) ||
-      textLower.includes('dolor') ||
-      textLower.includes('fiebre') ||
-      textLower.includes('receta') ||
-      textLower.includes('control') ||
-      textLower.includes('chequeo') ||
-      textLower.includes('tos') ||
-      textLower.includes('síntoma') ||
-      textLower.includes('sintoma')
+        textLower.includes('dolor') ||
+        textLower.includes('fiebre') ||
+        textLower.includes('receta') ||
+        textLower.includes('control') ||
+        textLower.includes('chequeo') ||
+        textLower.includes('tos') ||
+        textLower.includes('síntoma') ||
+        textLower.includes('sintoma')
     );
 
     if (awaitingTriage || looksLikeTriage) {
       const dniMatch = incomingText.match(/\d{2}\.?\d{3}\.?\d{3}/) || incomingText.match(/\d{7,8}/);
       const dniVal = dniMatch ? dniMatch[0] : null;
 
-      const patient = this.database.getPatientByPhone(phone);
+      const patient = await this.repo.getPatientByPhone(clinicId, phone);
       if (patient) {
         if (dniVal) {
-          this.database.updatePatient(patient.id, { dni: dniVal });
+          await this.repo.updatePatient(clinicId, patient.id, { dni: dniVal });
         }
 
-        // Solo actualizar cobertura si el paciente la mencionó explícitamente en el mensaje
-        const mentionedInsurance = config.acceptedInsurances.find(ins =>
-          textLower.includes(ins.toLowerCase())
-        );
+        const mentionedInsurance = config.acceptedInsurances.find(ins => textLower.includes(ins.toLowerCase()));
         const resolvedInsurance = mentionedInsurance
           ? mentionedInsurance
           : textLower.includes('particular')
@@ -307,12 +353,12 @@ export class AISecretaryEngine {
           : patient.insuranceProvider || 'Particular';
 
         if (mentionedInsurance || textLower.includes('particular')) {
-          this.database.updatePatient(patient.id, { insuranceProvider: resolvedInsurance });
+          await this.repo.updatePatient(clinicId, patient.id, { insuranceProvider: resolvedInsurance });
         }
 
-        const pendingOrConfirmed = this.database
-          .getAppointments()
-          .filter(a => a.patientId === patient.id && (a.status === 'pending_triage' || a.status === 'confirmed'));
+        const pendingOrConfirmed = (await this.repo.getAppointments(clinicId)).filter(
+          a => a.patientId === patient.id && (a.status === 'pending_triage' || a.status === 'confirmed')
+        );
 
         if (pendingOrConfirmed.length > 0) {
           const targetAppt = pendingOrConfirmed[pendingOrConfirmed.length - 1];
@@ -340,7 +386,7 @@ export class AISecretaryEngine {
             notes: 'Triaje capturado automáticamente por Secretaria IA WhatsApp'
           };
 
-          this.database.updateAppointment(targetAppt.id, {
+          await this.repo.updateAppointment(clinicId, targetAppt.id, {
             status: 'confirmed',
             reasonForVisit: incomingText.length > 60 ? `${incomingText.substring(0, 60)}...` : incomingText,
             triageSummary: triage,
@@ -348,9 +394,10 @@ export class AISecretaryEngine {
             patientDni: dniVal || patient.dni
           });
 
-          const emergencyAlert = urgency === 'alta'
-            ? '🚨 *AVISO IMPORTANTE:* Por los síntomas que describís, si presentás dolor torácico, dificultad respiratoria o empeoramiento agudo, *acudí a una guardia de urgencias de inmediato o llamá al 107* sin esperar al turno.\n\n'
-            : '';
+          const emergencyAlert =
+            urgency === 'alta'
+              ? '🚨 *AVISO IMPORTANTE:* Por los síntomas que describís, si presentás dolor torácico, dificultad respiratoria o empeoramiento agudo, *acudí a una guardia de urgencias de inmediato o llamá al 107* sin esperar al turno.\n\n'
+              : '';
 
           return {
             intent: 'confirm_booking',
@@ -379,11 +426,8 @@ export class AISecretaryEngine {
 
   public extractRequestedTime(text: string): { timeStr: string; isValidFormat: boolean; hourOnly?: boolean } | null {
     const textLower = text.toLowerCase();
-
-    // Evitar confundir números de DNI (7 u 8 dígitos seguidos o con puntos) con horarios
     const textWithoutDni = textLower.replace(/\b\d{2}\.?\d{3}\.?\d{3}\b/g, ' ').replace(/\b\d{7,8}\b/g, ' ');
 
-    // Expresiones coloquiales en español: "14 y media", "10 y 30", "11 y cuarto", "3 de la tarde"
     const halfMatch = textWithoutDni.match(/\b(\d{1,2})\s*y\s*(media|30)\b/);
     if (halfMatch) {
       let hour = parseInt(halfMatch[1], 10);
@@ -421,8 +465,9 @@ export class AISecretaryEngine {
       return { timeStr: hhmmMatch[0], isValidFormat: false };
     }
 
-    const hourOnlyMatch = textWithoutDni.match(/\b(\d{1,2})\s*(hs|hrs|horas)\b/i)
-      || (textWithoutDni.trim().match(/^\d{1,2}$/) ? [textWithoutDni.trim(), textWithoutDni.trim()] : null);
+    const hourOnlyMatch =
+      textWithoutDni.match(/\b(\d{1,2})\s*(hs|hrs|horas)\b/i) ||
+      (textWithoutDni.trim().match(/^\d{1,2}$/) ? [textWithoutDni.trim(), textWithoutDni.trim()] : null);
 
     if (hourOnlyMatch) {
       const hours = parseInt(hourOnlyMatch[1], 10);
@@ -439,5 +484,3 @@ export class AISecretaryEngine {
     return null;
   }
 }
-
-export const aiSecretary = new AISecretaryEngine(defaultDb);

@@ -9,7 +9,7 @@ import { Socket } from 'node:net';
 import { PassThrough } from 'node:stream';
 
 import { hashPassword, verifyPassword, signJwt, verifyJwt } from '../server/security.js';
-import { Database } from '../server/db.js';
+import { DEFAULT_CLINIC_ID, JsonRepository } from '../server/jsonRepository.js';
 import { AISecretaryEngine } from '../server/aiSecretary.js';
 import { createApp } from '../server/index.js';
 import { runReminder24hCheck } from '../server/reminderScheduler.js';
@@ -17,10 +17,10 @@ import { addDaysToDateStr, getTodayDateStr } from '../src/utils/dateTime.js';
 
 const tempFiles: string[] = [];
 
-function createTempDb(): Database {
+function createTempRepo(): JsonRepository {
   const filePath = path.join(os.tmpdir(), `medisecretaria-p2-${Date.now()}-${Math.random().toString(36).slice(2)}.json`);
   tempFiles.push(filePath);
-  return new Database(filePath);
+  return new JsonRepository(filePath);
 }
 
 after(() => {
@@ -102,10 +102,10 @@ describe('Fase 2: Criptografía Scrypt & JWT', () => {
     assert.equal(verifyPassword('ClaveSegura2026!', 'formato-invalido'), false);
   });
 
-  it('firma y verifica JWT HS256 detectando manipulación o expiración', () => {
+  it('firma y verifica JWT HS256 con jti y clinicId detectando manipulación o expiración', () => {
     const secret = 'test-secret-key-medisecretaria';
     const token = signJwt(
-      { sub: 'u1', email: 'doc@test.ai', name: 'Dr. Test', role: 'doctor' },
+      { jti: 'sess_1', sub: 'u1', clinicId: DEFAULT_CLINIC_ID, email: 'doc@test.ai', name: 'Dr. Test', role: 'doctor' },
       secret,
       3600
     );
@@ -113,15 +113,14 @@ describe('Fase 2: Criptografía Scrypt & JWT', () => {
     const decoded = verifyJwt(token, secret);
     assert.ok(decoded);
     assert.equal(decoded.sub, 'u1');
+    assert.equal(decoded.clinicId, DEFAULT_CLINIC_ID);
     assert.equal(decoded.role, 'doctor');
 
-    // Token manipulado
     const tampered = `${token.slice(0, -3)}xxx`;
     assert.equal(verifyJwt(tampered, secret), null);
 
-    // Token expirado
     const expired = signJwt(
-      { sub: 'u1', email: 'doc@test.ai', name: 'Dr. Test', role: 'doctor' },
+      { jti: 'sess_1', sub: 'u1', clinicId: DEFAULT_CLINIC_ID, email: 'doc@test.ai', name: 'Dr. Test', role: 'doctor' },
       secret,
       -10
     );
@@ -131,21 +130,18 @@ describe('Fase 2: Criptografía Scrypt & JWT', () => {
 
 describe('Fase 2: Auth, RBAC, Rate Limit y Auditoría', () => {
   it('protege endpoints con 401 sin token y aplica RBAC 403 para rol secretary', async () => {
-    const testDb = createTempDb();
-    const app = createApp(testDb, new AISecretaryEngine(testDb));
+    const repo = createTempRepo();
+    const app = createApp(repo);
 
-    // Sin token -> 401
     const unauthPatients = await invokeExpress(app, 'GET', '/api/patients');
     assert.equal(unauthPatients.status, 401);
 
-    // Login real con contraseña inválida -> 401
     const badLogin = await invokeExpress(app, 'POST', '/api/auth/login', {
       email: 'dr.gonzalez@medisecretaria.ai',
       password: 'wrong'
     });
     assert.equal(badLogin.status, 401);
 
-    // Login como Secretaría -> puede leer pacientes (200) pero recibe 403 en historia clínica, config y audit-logs
     const secLogin = await invokeExpress(app, 'POST', '/api/auth/login', {
       email: 'secretaria@medisecretaria.ai',
       password: process.env.SECRETARY_PASSWORD || 'Secre2026!'
@@ -177,7 +173,6 @@ describe('Fase 2: Auth, RBAC, Rate Limit y Auditoría', () => {
     const secAudit = await invokeExpress(app, 'GET', '/api/audit-logs', undefined, secHeaders);
     assert.equal(secAudit.status, 403);
 
-    // Login como Doctor -> accede a AI SOAP y Audit Logs
     const docLogin = await invokeExpress(app, 'POST', '/api/auth/login', {
       email: 'dr.gonzalez@medisecretaria.ai',
       password: process.env.ADMIN_PASSWORD || 'MediPro2026!'
@@ -207,8 +202,8 @@ describe('Fase 2: Auth, RBAC, Rate Limit y Auditoría', () => {
   });
 
   it('aplica rate limiting (429) al superar el máximo de intentos en login', async () => {
-    const testDb = createTempDb();
-    const app = createApp(testDb, new AISecretaryEngine(testDb), { loginMaxRequests: 2 });
+    const repo = createTempRepo();
+    const app = createApp(repo, new AISecretaryEngine(repo), { loginMaxRequests: 2 });
 
     const r1 = await invokeExpress(app, 'POST', '/api/auth/login', { email: 'a@b.com', password: '123' });
     const r2 = await invokeExpress(app, 'POST', '/api/auth/login', { email: 'a@b.com', password: '123' });
@@ -228,10 +223,9 @@ describe('Fase 2: Meta WhatsApp Webhook & Scheduler 24h', () => {
     process.env.WHATSAPP_APP_SECRET = 'mi_secreto_app_meta';
 
     try {
-      const testDb = createTempDb();
-      const app = createApp(testDb, new AISecretaryEngine(testDb));
+      const repo = createTempRepo();
+      const app = createApp(repo);
 
-      // Challenge válido -> 200
       const okGet = await invokeExpress(
         app,
         'GET',
@@ -240,7 +234,6 @@ describe('Fase 2: Meta WhatsApp Webhook & Scheduler 24h', () => {
       assert.equal(okGet.status, 200);
       assert.equal(okGet.text, '123456');
 
-      // Challenge inválido -> 403
       const badGet = await invokeExpress(
         app,
         'GET',
@@ -263,21 +256,19 @@ describe('Fase 2: Meta WhatsApp Webhook & Scheduler 24h', () => {
         ]
       });
 
-      // Sin firma válida -> 401
       const badPost = await invokeExpress(app, 'POST', '/api/webhooks/whatsapp', webhookBody, {
         'x-hub-signature-256': 'sha256=invalida'
       });
       assert.equal(badPost.status, 401);
 
-      // Con firma HMAC-SHA256 válida -> 200 y guarda respuesta de Secretaria IA
       const validSig = `sha256=${crypto.createHmac('sha256', 'mi_secreto_app_meta').update(webhookBody).digest('hex')}`;
       const okPost = await invokeExpress(app, 'POST', '/api/webhooks/whatsapp', webhookBody, {
         'x-hub-signature-256': validSig
       });
       assert.equal(okPost.status, 200);
       assert.equal(okPost.json.received, 1);
-      const msgs = testDb.getMessages('+5493435001122');
-      assert.equal(msgs.length, 2); // patient + assistant
+      const msgs = await repo.getMessages(DEFAULT_CLINIC_ID, '+5493435001122');
+      assert.equal(msgs.length, 2);
     } finally {
       if (prevVerify === undefined) delete process.env.WHATSAPP_VERIFY_TOKEN;
       else process.env.WHATSAPP_VERIFY_TOKEN = prevVerify;
@@ -287,19 +278,18 @@ describe('Fase 2: Meta WhatsApp Webhook & Scheduler 24h', () => {
   });
 
   it('despacha recordatorios 24h de forma idempotente sin duplicar envíos', async () => {
-    const testDb = createTempDb();
+    const repo = createTempRepo();
     const todayStr = getTodayDateStr();
 
-    // En seed inicial existe a5 para mañana confirmado sin reminder24hSentAt
-    const firstRun = await runReminder24hCheck(testDb, todayStr);
+    const firstRun = await runReminder24hCheck(repo, DEFAULT_CLINIC_ID, todayStr);
     assert.equal(firstRun.processed, 1);
     assert.deepEqual(firstRun.sentIds, ['a5']);
 
-    const secondRun = await runReminder24hCheck(testDb, todayStr);
+    const secondRun = await runReminder24hCheck(repo, DEFAULT_CLINIC_ID, todayStr);
     assert.equal(secondRun.processed, 0);
     assert.deepEqual(secondRun.sentIds, []);
 
-    const appt = testDb.getAppointmentById('a5');
+    const appt = await repo.getAppointmentById(DEFAULT_CLINIC_ID, 'a5');
     assert.ok(appt?.reminder24hSentAt);
     assert.equal(addDaysToDateStr(todayStr, 1), appt?.date);
   });

@@ -1,0 +1,1809 @@
+<!DOCTYPE html>
+<html lang="es-AR">
+<head>
+<meta charset="utf-8">
+<title>MediSecretaria AI — Informe profesional 2026</title>
+<style>
+  @page {
+    size: A4;
+    margin: 19mm 17mm 17mm 17mm;
+    background: #ffffff;
+    @top-left {
+      content: "MEDISECRETARIA AI";
+      font-family: 'Lato', sans-serif;
+      font-size: 6.8pt;
+      font-weight: 800;
+      letter-spacing: 1.5pt;
+      color: #0D9488;
+      width: 45%;
+      padding-bottom: 2.5mm;
+      border-bottom: 0.6pt solid #E2E8F0;
+      vertical-align: bottom;
+    }
+    @top-right {
+      content: string(sectiontitle);
+      font-family: 'Lato', sans-serif;
+      font-size: 6.8pt;
+      color: #64748B;
+      width: 55%;
+      text-align: right;
+      padding-bottom: 2.5mm;
+      border-bottom: 0.6pt solid #E2E8F0;
+      vertical-align: bottom;
+    }
+    @bottom-left {
+      content: "Confidencial · Informe preparado para la dirección de MediSecretaria AI";
+      font-family: 'Lato', sans-serif;
+      font-size: 6.6pt;
+      color: #94A3B8;
+      width: 70%;
+      padding-top: 2mm;
+      border-top: 0.6pt solid #E2E8F0;
+      vertical-align: top;
+    }
+    @bottom-right {
+      content: "Página " counter(page) " de " counter(pages);
+      font-family: 'Lato', sans-serif;
+      font-size: 6.8pt;
+      font-weight: 700;
+      color: #0D9488;
+      width: 30%;
+      text-align: right;
+      padding-top: 2mm;
+      border-top: 0.6pt solid #E2E8F0;
+      vertical-align: top;
+    }
+  }
+
+  @page cover {
+    margin: 0;
+    @top-left { content: none; border: none; }
+    @top-right { content: none; border: none; }
+    @bottom-left { content: none; border: none; }
+    @bottom-right { content: none; border: none; }
+  }
+
+  * { box-sizing: border-box; }
+  html, body { margin: 0; padding: 0; }
+  body {
+    font-family: 'Lato', 'DejaVu Sans', sans-serif;
+    font-size: 9.4pt;
+    line-height: 1.48;
+    color: #1E293B;
+    background: #ffffff;
+  }
+
+  h1, h2, h3, h4, p, ul, ol { margin: 0; }
+  ul, ol { padding-left: 4.5mm; }
+  li { margin-bottom: 1.4mm; }
+  strong { color: #0F172A; }
+  em { color: #475569; }
+
+  .section { break-before: auto; margin-top: 10mm; }
+  .section.page-start { break-before: page; margin-top: 0; }
+  .section h2 {
+    string-set: sectiontitle content();
+    font-size: 22pt;
+    line-height: 1.12;
+    font-weight: 800;
+    color: #0F172A;
+    letter-spacing: -0.4pt;
+    margin-bottom: 2.2mm;
+    break-after: avoid;
+  }
+  .section h3 {
+    font-size: 12.4pt;
+    line-height: 1.25;
+    font-weight: 800;
+    color: #0F172A;
+    margin-top: 5.5mm;
+    margin-bottom: 2mm;
+    break-after: avoid;
+  }
+  .section h4 {
+    font-size: 9.6pt;
+    font-weight: 800;
+    color: #0F172A;
+    margin-top: 3.5mm;
+    margin-bottom: 1.2mm;
+    break-after: avoid;
+  }
+  .kicker {
+    font-size: 7pt;
+    font-weight: 800;
+    letter-spacing: 1.6pt;
+    text-transform: uppercase;
+    color: #0D9488;
+    margin-bottom: 2.2mm;
+    break-after: avoid;
+  }
+  .section-intro {
+    font-size: 10.5pt;
+    line-height: 1.55;
+    color: #475569;
+    margin-bottom: 4.5mm;
+    break-after: avoid;
+  }
+  .lead {
+    font-size: 11pt;
+    line-height: 1.55;
+    color: #334155;
+  }
+  .small { font-size: 8pt; line-height: 1.42; color: #64748B; }
+  .tiny { font-size: 7pt; line-height: 1.35; color: #64748B; }
+  .mono {
+    font-family: 'DejaVu Sans Mono', monospace;
+    font-size: 7.4pt;
+    background: #F1F5F9;
+    border: 0.5pt solid #E2E8F0;
+    border-radius: 1.2mm;
+    padding: 0.4mm 1.1mm;
+    color: #0F172A;
+    white-space: nowrap;
+  }
+  .muted { color: #64748B; }
+  .teal { color: #0D9488; }
+  .emerald { color: #059669; }
+  .amber { color: #B45309; }
+  .red { color: #DC2626; }
+
+  .rule {
+    height: 2.4pt;
+    width: 100%;
+    background: linear-gradient(to right, #0D9488 0%, #10B981 34%, #E2E8F0 34%, #E2E8F0 100%);
+    margin: 0 0 5mm 0;
+    break-after: avoid;
+  }
+
+  .callout {
+    background: #F0FDFA;
+    border-left: 3.2pt solid #0D9488;
+    padding: 3.4mm 4mm;
+    margin: 4mm 0;
+    border-radius: 0 2mm 2mm 0;
+    break-inside: avoid;
+  }
+  .callout.amber {
+    background: #FFFBEB;
+    border-left-color: #D97706;
+  }
+  .callout.red {
+    background: #FEF2F2;
+    border-left-color: #DC2626;
+  }
+  .callout.dark {
+    background: #0F172A;
+    border-left-color: #10B981;
+    color: #E2E8F0;
+  }
+  .callout.dark strong { color: #ffffff; }
+  .callout-title {
+    font-size: 8pt;
+    font-weight: 800;
+    letter-spacing: 0.8pt;
+    text-transform: uppercase;
+    margin-bottom: 1.2mm;
+    color: #0F172A;
+  }
+  .callout.dark .callout-title { color: #5EEAD4; }
+  .callout p { font-size: 8.8pt; line-height: 1.48; }
+
+  .grid-2, .grid-3, .grid-4 {
+    display: flex;
+    flex-wrap: wrap;
+    align-items: stretch;
+    margin: 0 -2mm 2mm -2mm;
+  }
+  .grid-2 > * { width: calc(50% - 4mm); margin: 0 2mm 4mm 2mm; }
+  .grid-3 > * { width: calc(33.333% - 4mm); margin: 0 2mm 4mm 2mm; }
+  .grid-4 > * { width: calc(25% - 4mm); margin: 0 2mm 4mm 2mm; }
+
+  .card {
+    background: #FFFFFF;
+    border: 0.8pt solid #E2E8F0;
+    border-radius: 2.2mm;
+    padding: 3.2mm 3.4mm;
+    break-inside: avoid;
+  }
+  .card.tinted { background: #F8FAFC; }
+  .card.teal-top { border-top: 3pt solid #0D9488; }
+  .card.emerald-top { border-top: 3pt solid #10B981; }
+  .card.amber-top { border-top: 3pt solid #D97706; }
+  .card.red-top { border-top: 3pt solid #DC2626; }
+  .card.dark {
+    background: #0F172A;
+    border-color: #0F172A;
+    color: #E2E8F0;
+  }
+  .card.dark h3, .card.dark h4, .card.dark strong { color: #FFFFFF; }
+  .card.dark p, .card.dark li { color: #CBD5E1; }
+  .card h4 { margin-top: 0; }
+  .card p { font-size: 8.5pt; line-height: 1.45; }
+  .card ul { font-size: 8.3pt; line-height: 1.42; margin-top: 1.2mm; }
+  .card li { margin-bottom: 1mm; }
+
+  .badge {
+    display: inline-block;
+    font-size: 6.4pt;
+    font-weight: 800;
+    letter-spacing: 0.7pt;
+    text-transform: uppercase;
+    padding: 0.9mm 2mm;
+    border-radius: 1.4mm;
+    margin-bottom: 1.8mm;
+  }
+  .badge.red { background: #FEF2F2; color: #B91C1C; border: 0.5pt solid #FECACA; }
+  .badge.amber { background: #FFFBEB; color: #B45309; border: 0.5pt solid #FDE68A; }
+  .badge.green { background: #ECFDF5; color: #047857; border: 0.5pt solid #A7F3D0; }
+  .badge.teal { background: #F0FDFA; color: #0F766E; border: 0.5pt solid #99F6E4; }
+  .badge.slate { background: #F1F5F9; color: #475569; border: 0.5pt solid #CBD5E1; }
+
+  table {
+    width: 100%;
+    border-collapse: collapse;
+    table-layout: fixed;
+    font-size: 8.15pt;
+    line-height: 1.38;
+    margin: 3mm 0 4mm 0;
+  }
+  thead { display: table-header-group; }
+  th {
+    background: #0F172A;
+    color: #FFFFFF;
+    font-size: 7.4pt;
+    font-weight: 800;
+    letter-spacing: 0.35pt;
+    text-align: left;
+    padding: 2.3mm 2.2mm;
+    vertical-align: bottom;
+  }
+  td {
+    padding: 2.1mm 2.2mm;
+    border-bottom: 0.5pt solid #E2E8F0;
+    vertical-align: top;
+  }
+  tbody tr:nth-child(even) td { background: #F8FAFC; }
+  tr { break-inside: avoid; }
+  .table-compact td, .table-compact th { padding: 1.35mm 1.9mm; font-size: 7.95pt; }
+  .num { text-align: right; white-space: nowrap; }
+  .center { text-align: center; }
+
+  .score-row {
+    display: flex;
+    align-items: center;
+    margin-bottom: 2.2mm;
+    break-inside: avoid;
+  }
+  .score-label {
+    width: 44mm;
+    font-size: 8.3pt;
+    font-weight: 700;
+    color: #0F172A;
+  }
+  .score-track {
+    flex: 1;
+    height: 3.2mm;
+    background: #E2E8F0;
+    border-radius: 2mm;
+    overflow: hidden;
+    margin: 0 3mm;
+  }
+  .score-fill {
+    height: 100%;
+    background: #0D9488;
+    border-radius: 2mm;
+  }
+  .score-fill.amber { background: #D97706; }
+  .score-fill.red { background: #DC2626; }
+  .score-value {
+    width: 10mm;
+    text-align: right;
+    font-size: 8.2pt;
+    font-weight: 800;
+    color: #0F172A;
+  }
+
+  .metric {
+    background: #0F172A;
+    color: #FFFFFF;
+    border-radius: 2.5mm;
+    padding: 3.5mm 3.2mm;
+    break-inside: avoid;
+  }
+  .metric .number {
+    font-size: 22pt;
+    font-weight: 800;
+    line-height: 1;
+    color: #5EEAD4;
+    letter-spacing: -0.5pt;
+  }
+  .metric .label {
+    font-size: 7pt;
+    font-weight: 700;
+    letter-spacing: 0.7pt;
+    text-transform: uppercase;
+    color: #94A3B8;
+    margin-top: 1.5mm;
+  }
+
+  .kv {
+    display: flex;
+    border-bottom: 0.5pt solid #E2E8F0;
+    padding: 1.8mm 0;
+    font-size: 8.4pt;
+  }
+  .kv:last-child { border-bottom: none; }
+  .kv .k { width: 38mm; color: #64748B; font-weight: 700; }
+  .kv .v { flex: 1; color: #0F172A; }
+
+  .toc {
+    margin-top: 5mm;
+  }
+  .toc-item {
+    display: flex;
+    align-items: baseline;
+    border-bottom: 0.5pt dotted #CBD5E1;
+    padding: 2.6mm 0;
+  }
+  .toc-num {
+    width: 9mm;
+    font-size: 8pt;
+    font-weight: 800;
+    color: #0D9488;
+  }
+  .toc-title {
+    flex: 1;
+    font-size: 9.4pt;
+    font-weight: 700;
+    color: #0F172A;
+  }
+  .toc-page {
+    font-size: 8.2pt;
+    font-weight: 800;
+    color: #0D9488;
+    text-decoration: none;
+  }
+  .toc-page::after { content: target-counter(attr(href), page); }
+
+  .cover {
+    page: cover;
+    width: 210mm;
+    height: 296mm;
+    background: #0F172A;
+    color: #FFFFFF;
+    position: relative;
+    overflow: hidden;
+    padding: 20mm 20mm 16mm 20mm;
+    break-after: page;
+  }
+  .cover-glow {
+    position: absolute;
+    width: 170mm;
+    height: 170mm;
+    border-radius: 50%;
+    right: -65mm;
+    top: -55mm;
+    background: radial-gradient(circle, rgba(13,148,136,0.55) 0%, rgba(13,148,136,0.15) 45%, rgba(15,23,42,0) 70%);
+  }
+  .cover-glow-2 {
+    position: absolute;
+    width: 120mm;
+    height: 120mm;
+    border-radius: 50%;
+    left: -55mm;
+    bottom: -45mm;
+    background: radial-gradient(circle, rgba(16,185,129,0.28) 0%, rgba(15,23,42,0) 68%);
+  }
+  .cover-top {
+    position: relative;
+    display: flex;
+    justify-content: space-between;
+    align-items: center;
+    z-index: 2;
+  }
+  .brand {
+    font-size: 8pt;
+    font-weight: 800;
+    letter-spacing: 1.8pt;
+    color: #FFFFFF;
+  }
+  .brand-mark {
+    display: inline-block;
+    width: 7mm;
+    height: 7mm;
+    line-height: 6.6mm;
+    text-align: center;
+    background: #0D9488;
+    border-radius: 1.8mm;
+    color: #FFFFFF;
+    font-size: 13pt;
+    font-weight: 800;
+    margin-right: 2.2mm;
+    vertical-align: middle;
+  }
+  .cover-tag {
+    font-size: 6.6pt;
+    letter-spacing: 1.4pt;
+    color: #94A3B8;
+    text-transform: uppercase;
+  }
+  .cover-main {
+    position: relative;
+    z-index: 2;
+    margin-top: 44mm;
+    max-width: 168mm;
+  }
+  .cover-eyebrow {
+    font-size: 7.2pt;
+    font-weight: 800;
+    letter-spacing: 2pt;
+    text-transform: uppercase;
+    color: #5EEAD4;
+    margin-bottom: 5mm;
+  }
+  .cover h1 {
+    font-size: 33pt;
+    line-height: 1.06;
+    font-weight: 800;
+    letter-spacing: -1.1pt;
+    color: #FFFFFF;
+    max-width: 160mm;
+  }
+  .cover-sub {
+    font-size: 13pt;
+    line-height: 1.4;
+    color: #CBD5E1;
+    margin-top: 6mm;
+    max-width: 148mm;
+  }
+  .cover-line {
+    width: 34mm;
+    height: 2.8pt;
+    background: #10B981;
+    margin: 9mm 0 7mm 0;
+  }
+  .cover-lead {
+    font-size: 9.3pt;
+    line-height: 1.55;
+    color: #94A3B8;
+    max-width: 132mm;
+  }
+  .cover-metrics {
+    position: absolute;
+    left: 20mm;
+    right: 20mm;
+    bottom: 38mm;
+    display: flex;
+    z-index: 2;
+  }
+  .cover-metric {
+    width: 33.333%;
+    border-left: 1.2pt solid #1E293B;
+    padding-left: 4mm;
+    margin-right: 4mm;
+  }
+  .cover-metric:first-child { border-left: 2.4pt solid #10B981; }
+  .cover-metric .n {
+    font-size: 17pt;
+    font-weight: 800;
+    color: #FFFFFF;
+    line-height: 1;
+  }
+  .cover-metric .l {
+    font-size: 6.4pt;
+    letter-spacing: 0.9pt;
+    text-transform: uppercase;
+    color: #94A3B8;
+    margin-top: 1.5mm;
+  }
+  .cover-bottom {
+    position: absolute;
+    left: 20mm;
+    right: 20mm;
+    bottom: 14mm;
+    display: flex;
+    justify-content: space-between;
+    border-top: 0.6pt solid #1E293B;
+    padding-top: 3mm;
+    z-index: 2;
+    font-size: 7pt;
+    color: #64748B;
+  }
+  .cover-bottom strong { color: #CBD5E1; }
+
+  .quote {
+    font-size: 12pt;
+    line-height: 1.5;
+    color: #0F172A;
+    font-weight: 700;
+    border-left: 3pt solid #10B981;
+    padding-left: 4mm;
+    margin: 4mm 0;
+  }
+  .divider {
+    height: 0.8pt;
+    background: #E2E8F0;
+    margin: 4mm 0;
+  }
+  .no-break { break-inside: avoid; }
+  .page-note {
+    margin-top: 4mm;
+    font-size: 7.2pt;
+    color: #94A3B8;
+    border-top: 0.5pt solid #E2E8F0;
+    padding-top: 2mm;
+  }
+</style>
+</head>
+<body>
+
+<!-- ================= PORTADA ================= -->
+<div class="cover">
+  <div class="cover-glow"></div>
+  <div class="cover-glow-2"></div>
+
+  <div class="cover-top">
+    <div class="brand"><span class="brand-mark">+</span>MEDISECRETARIA AI</div>
+    <div class="cover-tag">Informe profesional · Noviembre 2026</div>
+  </div>
+
+  <div class="cover-main">
+    <div class="cover-eyebrow">Diagnóstico técnico, cumplimiento y plan comercial</div>
+    <h1>De un MVP funcional a un servicio profesional</h1>
+    <p class="cover-sub">Qué falta para vender MediSecretaria AI como servicio en Viale, Entre Ríos.</p>
+    <div class="cover-line"></div>
+    <p class="cover-lead">Una auditoría del código, la operación, el cumplimiento legal y el modelo de negocio. Sin marketing: qué funciona, qué no debe prometerse todavía y qué hacer en los próximos 90 días.</p>
+  </div>
+
+  <div class="cover-metrics">
+    <div class="cover-metric">
+      <div class="n">6/10</div>
+      <div class="l">Preparación para piloto profesional</div>
+    </div>
+    <div class="cover-metric">
+      <div class="n">3/10</div>
+      <div class="l">Preparación para SaaS escalable</div>
+    </div>
+    <div class="cover-metric">
+      <div class="n">10–12</div>
+      <div class="l">Semanas al primer piloto pago</div>
+    </div>
+  </div>
+
+  <div class="cover-bottom">
+    <div><strong>Preparado para:</strong> Dirección de MediSecretaria AI</div>
+    <div><strong>Base auditada:</strong> commit e54f858 · 30/11/2026</div>
+  </div>
+</div>
+
+<!-- ================= ÍNDICE ================= -->
+<section class="section" id="contenido">
+  <div class="kicker">Contenido</div>
+  <h2>Índice del informe</h2>
+  <div class="rule"></div>
+  <p class="section-intro">El informe está organizado para responder tres preguntas: qué existe hoy, qué falta para operar con confianza y cómo convertirlo en un servicio vendible en Viale.</p>
+
+  <div class="toc">
+    <div class="toc-item"><div class="toc-num">01</div><div class="toc-title">Resumen ejecutivo y veredicto</div><a class="toc-page" href="#resumen"></a></div>
+    <div class="toc-item"><div class="toc-num">02</div><div class="toc-title">Alcance, método y limitaciones</div><a class="toc-page" href="#metodo"></a></div>
+    <div class="toc-item"><div class="toc-num">03</div><div class="toc-title">Qué existe hoy: capacidades reales</div><a class="toc-page" href="#capacidades"></a></div>
+    <div class="toc-item"><div class="toc-num">04</div><div class="toc-title">Arquitectura y deuda técnica</div><a class="toc-page" href="#arquitectura"></a></div>
+    <div class="toc-item"><div class="toc-num">05</div><div class="toc-title">Brechas críticas para profesionalizar</div><a class="toc-page" href="#brechas"></a></div>
+    <div class="toc-item"><div class="toc-num">06</div><div class="toc-title">Cumplimiento legal y datos de salud</div><a class="toc-page" href="#legal"></a></div>
+    <div class="toc-item"><div class="toc-num">07</div><div class="toc-title">Seguridad de la información</div><a class="toc-page" href="#seguridad"></a></div>
+    <div class="toc-item"><div class="toc-num">08</div><div class="toc-title">Preparación SaaS y operación</div><a class="toc-page" href="#saas"></a></div>
+    <div class="toc-item"><div class="toc-num">09</div><div class="toc-title">Estrategia comercial para Viale</div><a class="toc-page" href="#comercial"></a></div>
+    <div class="toc-item"><div class="toc-num">10</div><div class="toc-title">Hoja de ruta de 90 días</div><a class="toc-page" href="#roadmap"></a></div>
+    <div class="toc-item"><div class="toc-num">11</div><div class="toc-title">Lista de verificación para el lanzamiento</div><a class="toc-page" href="#checklist"></a></div>
+    <div class="toc-item"><div class="toc-num">12</div><div class="toc-title">Inversión, equipo y métricas</div><a class="toc-page" href="#inversion"></a></div>
+    <div class="toc-item"><div class="toc-num">13</div><div class="toc-title">Conclusión, próximos pasos y fuentes</div><a class="toc-page" href="#conclusion"></a></div>
+  </div>
+
+  <div class="callout" style="margin-top:8mm;">
+    <div class="callout-title">Cómo leer este informe</div>
+    <p>Las referencias a archivos y líneas permiten verificar cada hallazgo en el repositorio. Las recomendaciones legales son orientativas y no reemplazan la revisión de un abogado matriculado. Las cifras de mercado son estimaciones de trabajo y deben validarse con un relevamiento local antes de invertir en ventas.</p>
+  </div>
+
+  <div class="grid-2" style="margin-top:5mm;">
+    <div class="card tinted">
+      <div class="badge teal">Fortaleza principal</div>
+      <h4>El flujo clínico ya existe</h4>
+      <p>Agenda, pacientes, SOAP, recetas PDF, recordatorios y WhatsApp están conectados. No hay que inventar el producto desde cero: hay que industrializarlo.</p>
+    </div>
+    <div class="card tinted">
+      <div class="badge red">Riesgo principal</div>
+      <h4>La confianza operativa todavía no está</h4>
+      <p>Los datos viven en un archivo JSON efímero, no hay multi-cliente ni receta legal, y el modo demo sigue activo en producción. Eso impide venderlo como servicio serio.</p>
+    </div>
+  </div>
+</section>
+<!-- ================= 01 RESUMEN ================= -->
+<section class="section" id="resumen">
+  <div class="kicker">01 · Resumen ejecutivo</div>
+  <h2>Un producto real, todavía no un servicio vendible</h2>
+  <div class="rule"></div>
+
+  <p class="lead">MediSecretaria AI no es una maqueta. Resuelve un flujo de consultorio completo: agenda con control de colisiones, pacientes, historia clínica SOAP, recetas en PDF, recordatorios por WhatsApp y un webhook verificable con Meta. La compilación estricta de TypeScript pasa y hay decisiones de seguridad por encima del promedio de un MVP.</p>
+
+  <p style="margin-top:3mm;">Pero lo que existe hoy es un <strong>MVP de un solo consultorio</strong>, no un servicio SaaS listo para vender a múltiples clientes. El problema principal no es la falta de funciones: es la falta de capas de confianza. Persistencia durable, aislamiento por cliente, cumplimiento legal, recetas válidas, operación 24/7, soporte, facturación y onboarding todavía no están resueltos.</p>
+
+  <div class="callout dark" style="margin-top:5mm;">
+    <div class="callout-title">Veredicto</div>
+    <p style="font-size:10.2pt; line-height:1.55;"><strong>Listo para demo comercial:</strong> sí. <strong>Listo para un piloto pago controlado:</strong> sí, con cinco condiciones. <strong>Listo para venderse como SaaS estándar:</strong> no. La brecha no se cierra con más funciones de IA, sino con infraestructura, cumplimiento y operación.</p>
+  </div>
+
+  <div class="grid-3" style="margin-top:2mm;">
+    <div class="metric">
+      <div class="number">6/10</div>
+      <div class="label">Piloto profesional</div>
+    </div>
+    <div class="metric">
+      <div class="number">3/10</div>
+      <div class="label">SaaS escalable</div>
+    </div>
+    <div class="metric">
+      <div class="number">5</div>
+      <div class="label">Condiciones mínimas para cobrar</div>
+    </div>
+  </div>
+
+  <h3>Los seis hallazgos que cambian la conversación comercial</h3>
+
+  <table class="table-compact">
+    <thead>
+      <tr><th style="width:7mm;">#</th><th style="width:47mm;">Hallazgo</th><th>Qué significa en la práctica</th><th style="width:22mm;">Riesgo</th></tr>
+    </thead>
+    <tbody>
+      <tr>
+        <td class="center"><strong>1</strong></td>
+        <td><strong>PostgreSQL no existe en runtime</strong></td>
+        <td><span class="mono">DATABASE_URL</span> solo cambia la etiqueta que muestra <span class="mono">/api/health</span>. Todos los datos se guardan en <span class="mono">server/data/db.json</span>. En Render, sin disco persistente, un deploy puede borrar la base.</td>
+        <td><span class="badge red" style="margin:0;">Crítico</span></td>
+      </tr>
+      <tr>
+        <td class="center"><strong>2</strong></td>
+        <td><strong>No hay multi-tenancy real</strong></td>
+        <td>Una configuración de médico, un número de WhatsApp y un archivo de datos. El esquema SQL con <span class="mono">clinic_id</span> y RLS existe, pero no se usa. Dos clientes no pueden convivir en la misma instancia.</td>
+        <td><span class="badge red" style="margin:0;">Crítico</span></td>
+      </tr>
+      <tr>
+        <td class="center"><strong>3</strong></td>
+        <td><strong>La receta PDF no es una receta electrónica válida</strong></td>
+        <td>Es un PDF con firma escrita como texto. No tiene firma digital, código de verificación, registro en ReNaPDiS ni trazabilidad de dispensa. Desde el 1/1/2025 la receta electrónica es la única modalidad vigente en Argentina.</td>
+        <td><span class="badge red" style="margin:0;">Crítico</span></td>
+      </tr>
+      <tr>
+        <td class="center"><strong>4</strong></td>
+        <td><strong>La seguridad de producción está a medio cerrar</strong></td>
+        <td>Demo y credenciales semilla activas en <span class="mono">render.yaml</span>, secreto JWT con fallback, sin CSRF, CSP, HSTS, bloqueo de cuenta ni MFA. Los datos clínicos están sin cifrado en reposo.</td>
+        <td><span class="badge red" style="margin:0;">Crítico</span></td>
+      </tr>
+      <tr>
+        <td class="center"><strong>5</strong></td>
+        <td><strong>WhatsApp no es “IA 24/7”</strong></td>
+        <td>El bot es determinístico, por palabras clave y regex. Solo procesa texto, no usa plantillas ni controla la ventana de 24 horas de Meta. Los recordatorios pueden ser rechazados fuera de esa ventana.</td>
+        <td><span class="badge amber" style="margin:0;">Alto</span></td>
+      </tr>
+      <tr>
+        <td class="center"><strong>6</strong></td>
+        <td><strong>Falta el negocio alrededor del software</strong></td>
+        <td>No hay facturación, gestión de usuarios, invitaciones, recuperación de contraseña, onboarding, SLA, portal del paciente ni reserva pública. El precio existe, pero no está empaquetado ni defendido.</td>
+        <td><span class="badge red" style="margin:0;">Crítico</span></td>
+      </tr>
+    </tbody>
+  </table>
+
+  <h3>La recomendación en una página</h3>
+  <div class="grid-2">
+    <div class="card teal-top">
+      <div class="badge green">Ahora</div>
+      <h4>Vender un piloto profesional asistido</h4>
+      <p>No vender “SaaS enterprise” ni “IA autónoma”. Vender un piloto de 30 días con implementación, acompañamiento y métricas de éxito, limitado a cinco consultorios fundadores de Viale. El fundador opera como soporte y validación clínica.</p>
+      <ul>
+        <li>Un solo cliente por instancia durante el piloto.</li>
+        <li>Datos en PostgreSQL con backup y restauración probada.</li>
+        <li>Demo apagada y credenciales rotadas antes del primer paciente real.</li>
+        <li>Receta PDF presentada como comprobante, no como receta legal.</li>
+        <li>Contrato, política de privacidad y DPA firmados.</li>
+      </ul>
+    </div>
+    <div class="card amber-top">
+      <div class="badge amber">Después</div>
+      <h4>Recién entonces, escalar</h4>
+      <p>Con tres pilotos pagos y métricas reales, construir la capa SaaS: multi-tenant, autoservicio, facturación automática, portal del paciente y integraciones. Ese es un proyecto de 6 a 9 meses, no un ajuste de dos semanas.</p>
+      <ul>
+        <li>No prometer reducción de ausentismo sin medirla.</li>
+        <li>No prometer “mensajes ilimitados”: Meta cobra por mensaje.</li>
+        <li>No prometer “cumplimiento Ley 25.326” sin auditoría legal.</li>
+        <li>No escalar ventas antes de estabilizar soporte.</li>
+      </ul>
+    </div>
+  </div>
+
+  <div class="callout amber" style="margin-top:2mm;">
+    <div class="callout-title">La frase que debe cambiar</div>
+    <p>El README y la propuesta comercial describen un sistema “seguro”, “PostgreSQL/Supabase” y con “IA 24/7”. Hoy esas afirmaciones no son verificables. Para vender, la promesa debe ser más chica y más creíble: <strong>“ordenamos tu WhatsApp, tu agenda y tu historia clínica, con acompañamiento local y datos respaldados”</strong>.</p>
+  </div>
+</section>
+
+<!-- ================= 02 MÉTODO ================= -->
+<section class="section" id="metodo">
+  <div class="kicker">02 · Alcance y método</div>
+  <h2>Cómo se auditó el sistema</h2>
+  <div class="rule"></div>
+
+  <p class="section-intro">La auditoría se hizo sobre el repositorio real, no sobre la documentación comercial. Se revisaron el backend, el frontend, la migración SQL, la configuración de despliegue, las pruebas y los generadores de PDF existentes.</p>
+
+  <div class="grid-2">
+    <div class="card">
+      <div class="badge slate">Base auditada</div>
+      <div class="kv"><div class="k">Repositorio</div><div class="v">SecretariaWas</div></div>
+      <div class="kv"><div class="k">Commit</div><div class="v"><span class="mono">e54f858</span> · árbol limpio</div></div>
+      <div class="kv"><div class="k">Fecha</div><div class="v">30 de noviembre de 2026</div></div>
+      <div class="kv"><div class="k">Stack</div><div class="v">React 18 + Vite + Tailwind 4 / Express 4 + TypeScript</div></div>
+      <div class="kv"><div class="k">Persistencia</div><div class="v">JSON atómico en disco; esquema PostgreSQL no conectado</div></div>
+      <div class="kv"><div class="k">Despliegue</div><div class="v">Render Web Service + GitHub Actions keep-alive</div></div>
+    </div>
+    <div class="card">
+      <div class="badge slate">Volumen revisado</div>
+      <div class="kv"><div class="k">Código TS/TSX</div><div class="v">8.287 líneas</div></div>
+      <div class="kv"><div class="k">Endpoints</div><div class="v">29 rutas HTTP</div></div>
+      <div class="kv"><div class="k">Backend</div><div class="v">9 módulos · 2.655 líneas</div></div>
+      <div class="kv"><div class="k">Frontend</div><div class="v">17 componentes y utilidades</div></div>
+      <div class="kv"><div class="k">Bundle principal</div><div class="v">≈ 1,1 MB (sin code splitting)</div></div>
+      <div class="kv"><div class="k">Pruebas</div><div class="v">2 archivos con <span class="mono">node:test</span> + <span class="mono">tsx</span></div></div>
+    </div>
+  </div>
+
+  <h3>Verificaciones ejecutadas</h3>
+  <table>
+    <thead><tr><th style="width:42mm;">Verificación</th><th style="width:24mm;">Resultado</th><th>Lectura</th></tr></thead>
+    <tbody>
+      <tr><td><strong>Compilación TypeScript</strong><br><span class="mono">npx tsc --noEmit</span></td><td><span class="badge green" style="margin:0;">Pasa</span></td><td>El código compila en modo estricto. Es una señal positiva de mantenibilidad, no una garantía funcional.</td></tr>
+      <tr><td><strong>Suite de pruebas</strong><br><span class="mono">npm test</span></td><td><span class="badge amber" style="margin:0;">No ejecutable</span></td><td>El entorno de auditoría tiene un desajuste de binario de <span class="mono">esbuild</span> (<span class="mono">generateBinPath</span>). No se puede concluir que los tests fallen, pero tampoco certificar que pasen.</td></tr>
+      <tr><td><strong>Build de producción</strong><br><span class="mono">dist/</span></td><td><span class="badge green" style="margin:0;">Existe</span></td><td>Bundle principal de 1,1 MB más assets de PDF/html2canvas. No hay división por rutas.</td></tr>
+      <tr><td><strong>Revisión de seguridad</strong></td><td><span class="badge amber" style="margin:0;">Parcial</span></td><td>Revisión de código y configuración. No se ejecutó pentest, análisis de dependencias ni prueba de carga.</td></tr>
+      <tr><td><strong>Revisión legal</strong></td><td><span class="badge amber" style="margin:0;">Orientativa</span></td><td>Contraste con fuentes oficiales argentinas. No reemplaza un dictamen jurídico ni una auditoría de cumplimiento.</td></tr>
+    </tbody>
+  </table>
+
+  <div class="callout red">
+    <div class="callout-title">Limitación importante</div>
+    <p>Este informe no certifica que el sistema sea seguro, legalmente apto ni clínicamente validado. Certifica que hoy hay brechas concretas que deben cerrarse antes de exponer datos reales de pacientes a un servicio pago. La ausencia de un hallazgo no equivale a ausencia de riesgo.</p>
+  </div>
+
+  <h3>Escala de madurez utilizada</h3>
+  <table class="table-compact">
+    <thead><tr><th style="width:14mm;">Nivel</th><th style="width:38mm;">Estado</th><th>Qué significa</th></tr></thead>
+    <tbody>
+      <tr><td class="center"><strong>0</strong></td><td>Inexistente</td><td>No hay código, proceso ni control.</td></tr>
+      <tr><td class="center"><strong>1</strong></td><td>Prototipo</td><td>Funciona en la máquina del desarrollador, sin operación ni garantías.</td></tr>
+      <tr><td class="center"><strong>2</strong></td><td>MVP</td><td>Flujo principal completo, pero con deuda crítica de datos, seguridad o cumplimiento.</td></tr>
+      <tr><td class="center"><strong>3</strong></td><td>Piloto profesional</td><td>Un cliente real puede operar con backups, soporte, contrato y métricas, aunque haya trabajo manual.</td></tr>
+      <tr><td class="center"><strong>4</strong></td><td>Producción</td><td>Multi-cliente, SLA, observabilidad, recuperación probada y cumplimiento auditado.</td></tr>
+      <tr><td class="center"><strong>5</strong></td><td>Escala</td><td>Autoservicio, automatización, integraciones, equipo de soporte y operación 24/7.</td></tr>
+    </tbody>
+  </table>
+
+  <div class="callout amber" style="margin-top:4mm;">
+    <div class="callout-title">Lo que esta auditoría no cubre</div>
+    <p>No se ejecutó pentest, prueba de carga, análisis de dependencias ni revisión de accesibilidad. Tampoco se validó la exactitud clínica de la IA con pacientes reales, ni se revisaron contratos, pólizas o antecedentes legales de la empresa. La integración con Meta se evaluó por código y configuración, no con una cuenta de producción a escala. Estos puntos deben sumarse antes de un lanzamiento comercial.</p>
+  </div>
+
+  <p class="page-note">Fuentes internas: <span class="mono">README.md</span>, <span class="mono">package.json</span>, <span class="mono">server/*.ts</span>, <span class="mono">src/**/*.tsx</span>, <span class="mono">supabase/migrations/001_initial_schema.sql</span>, <span class="mono">render.yaml</span>, <span class="mono">.env.example</span>, <span class="mono">tests/*.test.ts</span> y los PDF comerciales existentes.</p>
+</section>
+
+<!-- ================= 03 CAPACIDADES ================= -->
+<section class="section" id="capacidades">
+  <div class="kicker">03 · Diagnóstico funcional</div>
+  <h2>Qué existe hoy, sin exagerar</h2>
+  <div class="rule"></div>
+
+  <p class="section-intro">La base funcional es más sólida de lo que sugiere la deuda técnica. Estos módulos ya tienen un flujo utilizable y pueden sostener una demo o un piloto. La columna “madurez” mide qué tan lejos está cada módulo de operar con un cliente real sin intervención del fundador.</p>
+
+  <table>
+    <thead>
+      <tr><th style="width:38mm;">Módulo</th><th>Qué hace hoy</th><th style="width:23mm;">Evidencia</th><th style="width:18mm;">Madurez</th></tr>
+    </thead>
+    <tbody>
+      <tr>
+        <td><strong>Autenticación y roles</strong></td>
+        <td>Scrypt para contraseñas, JWT HS256, cookie HttpOnly + Bearer, RBAC <span class="mono">doctor/admin/secretary</span>, rate limit de login y auditoría de accesos.</td>
+        <td><span class="mono">security.ts</span><br><span class="mono">index.ts:160</span></td>
+        <td><span class="badge green" style="margin:0;">3/5</span></td>
+      </tr>
+      <tr>
+        <td><strong>Agenda y turnos</strong></td>
+        <td>Disponibilidad por día, intervalo y horario; bloqueo de colisiones con 409; estados confirmado, triaje pendiente, atendido, ausente y cancelado; zona horaria argentina.</td>
+        <td><span class="mono">availability.ts</span><br><span class="mono">index.ts:465</span></td>
+        <td><span class="badge green" style="margin:0;">3/5</span></td>
+      </tr>
+      <tr>
+        <td><strong>Pacientes</strong></td>
+        <td>Alta, edición, DNI, teléfono, obra social, número de afiliado, alergias y antecedentes. Búsqueda y ficha integrada con la agenda.</td>
+        <td><span class="mono">db.ts:499</span><br><span class="mono">index.ts:408</span></td>
+        <td><span class="badge green" style="margin:0;">3/5</span></td>
+      </tr>
+      <tr>
+        <td><strong>Historia clínica SOAP</strong></td>
+        <td>Evoluciones subjetivo/objetivo/evaluación/plan, signos vitales, CIE-10, recetas y órdenes de laboratorio. Exportación a PDF con paginación.</td>
+        <td><span class="mono">PatientMedicalRecord.tsx</span><br><span class="mono">clinicalParser.ts</span></td>
+        <td><span class="badge amber" style="margin:0;">2,5/5</span></td>
+      </tr>
+      <tr>
+        <td><strong>Asistente clínico IA</strong></td>
+        <td>Gemini u OpenAI con fallback local determinístico; extracción de signos vitales; alertas de alergia; disclaimer obligatorio de revisión médica.</td>
+        <td><span class="mono">llmService.ts</span><br><span class="mono">AiClinicalAssistant.tsx</span></td>
+        <td><span class="badge green" style="margin:0;">3/5</span></td>
+      </tr>
+      <tr>
+        <td><strong>WhatsApp</strong></td>
+        <td>Webhook de Meta con verificación HMAC-SHA256 en tiempo constante; simulador; respuestas por intención; creación y cancelación de turnos; triaje.</td>
+        <td><span class="mono">whatsappCloud.ts</span><br><span class="mono">aiSecretary.ts</span></td>
+        <td><span class="badge amber" style="margin:0;">2/5</span></td>
+      </tr>
+      <tr>
+        <td><strong>Recordatorios 24 h</strong></td>
+        <td>Chequeo cada 30 minutos, idempotencia por <span class="mono">reminder24hSentAt</span>, envío por WhatsApp y registro en auditoría.</td>
+        <td><span class="mono">reminderScheduler.ts</span></td>
+        <td><span class="badge amber" style="margin:0;">2/5</span></td>
+      </tr>
+      <tr>
+        <td><strong>Analíticas</strong></td>
+        <td>Pacientes nuevos, turnos del día, tasa de asistencia, ingresos particulares estimados y distribución por obra social.</td>
+        <td><span class="mono">index.ts:653</span><br><span class="mono">AnalyticsView.tsx</span></td>
+        <td><span class="badge amber" style="margin:0;">2,5/5</span></td>
+      </tr>
+      <tr>
+        <td><strong>Configuración y auditoría</strong></td>
+        <td>Datos del profesional, horarios, coberturas, tono de IA, recordatorios y logs de acciones. Los logs se recortan a 1.000 entradas.</td>
+        <td><span class="mono">SettingsView.tsx</span><br><span class="mono">db.ts:467</span></td>
+        <td><span class="badge amber" style="margin:0;">2/5</span></td>
+      </tr>
+      <tr>
+        <td><strong>Despliegue</strong></td>
+        <td>Render con build de Vite y arranque de Express; health check; workflow de keep-alive cada 14 minutos para evitar el spin-down del plan gratuito.</td>
+        <td><span class="mono">render.yaml</span><br><span class="mono">.github/workflows</span></td>
+        <td><span class="badge amber" style="margin:0;">2/5</span></td>
+      </tr>
+    </tbody>
+  </table>
+
+  <h3>Lo que está bien y conviene preservar</h3>
+  <div class="grid-2">
+    <div class="card teal-top">
+      <div class="badge green">Fortalezas técnicas</div>
+      <ul>
+        <li><strong>Scrypt con salt y comparación en tiempo constante.</strong> Mejor que el hash simple que suele verse en prototipos.</li>
+        <li><strong>JWT firmado a mano, con expiración y verificación de firma.</strong> No hay dependencia opaca para la sesión.</li>
+        <li><strong>RBAC real:</strong> la secretaría no puede editar evoluciones SOAP ni configuración médica.</li>
+        <li><strong>Webhook HMAC en tiempo constante:</strong> evita que cualquiera invente mensajes de Meta si el secreto está configurado.</li>
+        <li><strong>Control de colisiones 409</strong> y zona horaria explícita: dos fuentes típicas de errores en agendas médicas.</li>
+        <li><strong>Fallback local y disclaimer clínico:</strong> la IA no es la única vía y no se presenta como diagnóstico autónomo.</li>
+        <li><strong>Persistencia atómica:</strong> escritura a archivo temporal y rename, evitando corrupción por escritura parcial.</li>
+      </ul>
+    </div>
+    <div class="card red-top">
+      <div class="badge red">Lo que no debe venderse todavía</div>
+      <ul>
+        <li><strong>“PostgreSQL/Supabase listo”:</strong> el runtime sigue usando JSON. La migración SQL es aspiracional.</li>
+        <li><strong>“Multi-clínica”:</strong> no hay <span class="mono">clinic_id</span> en runtime ni aislamiento por cliente.</li>
+        <li><strong>“Receta electrónica”:</strong> el PDF no cumple la normativa vigente ni está registrado en ReNaPDiS.</li>
+        <li><strong>“WhatsApp IA 24/7”:</strong> es un bot de reglas, solo texto, sin plantillas ni ventana de 24 h.</li>
+        <li><strong>“Cumplimiento Ley 25.326”:</strong> hay controles parciales, pero faltan consentimiento, DPA, retención y incidentes.</li>
+        <li><strong>“Mensajes ilimitados”:</strong> Meta cobra por mensaje; prometerlo destruye el margen.</li>
+        <li><strong>“Enterprise”:</strong> no hay SLA, soporte, observabilidad, backups ni recuperación probada.</li>
+      </ul>
+    </div>
+  </div>
+
+  <div class="callout" style="margin-top:2mm;">
+    <div class="callout-title">Lectura comercial</div>
+    <p>El activo vendible hoy no es “la IA”. Es la combinación de <strong>agenda ordenada + WhatsApp atendido + historia clínica completa + acompañamiento local</strong>. La IA es un acelerador, no la propuesta principal. Vender IA clínica como producto autónomo invita a preguntas regulatorias que el sistema todavía no puede responder.</p>
+  </div>
+
+  <h3>Cómo verificar estas capacidades en una demo de 10 minutos</h3>
+  <div class="grid-2">
+    <div class="card tinted">
+      <div class="badge teal">Guion sugerido</div>
+      <ol style="font-size:8.3pt; line-height:1.42;">
+        <li><strong>Agenda:</strong> crear un turno, intentar duplicarlo y mostrar el 409.</li>
+        <li><strong>Paciente:</strong> alta con alergia y obra social; abrir la ficha.</li>
+        <li><strong>WhatsApp:</strong> simular “quiero turno para mañana” y una cancelación.</li>
+        <li><strong>SOAP:</strong> dictar un caso corto y mostrar alergia + disclaimer.</li>
+        <li><strong>PDF:</strong> descargar historia y receta; explicar el alcance legal real.</li>
+        <li><strong>Métrica:</strong> abrir el tablero y mostrar un número verificable.</li>
+      </ol>
+    </div>
+    <div class="card tinted">
+      <div class="badge amber">Señales de alerta</div>
+      <ul style="font-size:8.3pt; line-height:1.42;">
+        <li>La demo usa datos inventados y no el flujo del cliente.</li>
+        <li>No se puede mostrar una conversación real de WhatsApp.</li>
+        <li>El recordatorio no tiene estado de entrega.</li>
+        <li>La historia clínica no se puede exportar completa.</li>
+        <li>El PDF se presenta como receta legal sin serlo.</li>
+        <li>No hay respuesta clara sobre backups y privacidad.</li>
+      </ul>
+    </div>
+  </div>
+</section>
+<!-- ================= 04 ARQUITECTURA ================= -->
+<section class="section" id="arquitectura">
+  <div class="kicker">04 · Arquitectura</div>
+  <h2>La arquitectura real y la que hace falta</h2>
+  <div class="rule"></div>
+
+  <p class="section-intro">La arquitectura actual es simple y coherente para un MVP: una SPA de React, una API de Express y un archivo JSON. Esa simplicidad es una virtud para iterar y una condena para operar. La arquitectura objetivo no requiere microservicios: requiere separar datos, trabajos asíncronos y responsabilidades de tenant.</p>
+
+  <div style="display:flex; align-items:stretch; margin:4mm 0 5mm 0;">
+    <div style="width:48%; margin-right:4%; background:#FEF2F2; border:0.8pt solid #FECACA; border-radius:2.2mm; padding:3.4mm;">
+      <div class="badge red">Hoy</div>
+      <div style="font-size:8.4pt; line-height:1.45;">
+        <div style="background:#FFFFFF; border:0.6pt solid #E2E8F0; border-radius:1.5mm; padding:2mm 2.4mm; margin-bottom:1.6mm;"><strong>React SPA</strong><br><span class="tiny">1,1 MB · estado global · sin router</span></div>
+        <div style="text-align:center; color:#DC2626; font-weight:800; font-size:8pt; margin:0.8mm 0;">↓</div>
+        <div style="background:#FFFFFF; border:0.6pt solid #E2E8F0; border-radius:1.5mm; padding:2mm 2.4mm; margin-bottom:1.6mm;"><strong>Express API</strong><br><span class="tiny">29 rutas · RBAC · rate limit en memoria</span></div>
+        <div style="text-align:center; color:#DC2626; font-weight:800; font-size:8pt; margin:0.8mm 0;">↓</div>
+        <div style="background:#FFFFFF; border:0.8pt solid #DC2626; border-radius:1.5mm; padding:2mm 2.4mm; margin-bottom:1.6mm;"><strong>server/data/db.json</strong><br><span class="tiny">un archivo · un tenant · efímero en Render</span></div>
+        <div style="text-align:center; color:#DC2626; font-weight:800; font-size:8pt; margin:0.8mm 0;">↓</div>
+        <div style="background:#FFFFFF; border:0.6pt solid #E2E8F0; border-radius:1.5mm; padding:2mm 2.4mm;"><strong>Timer en proceso</strong><br><span class="tiny">recordatorios cada 30 min · sin cola ni reintentos</span></div>
+      </div>
+      <div class="tiny" style="margin-top:2.4mm; color:#991B1B;"><strong>Riesgo:</strong> si el proceso se reinicia, se duerme o se redeploya, el timer y los datos locales se pierden.</div>
+    </div>
+
+    <div style="width:48%; background:#ECFDF5; border:0.8pt solid #A7F3D0; border-radius:2.2mm; padding:3.4mm;">
+      <div class="badge green">Objetivo</div>
+      <div style="font-size:8.4pt; line-height:1.45;">
+        <div style="background:#FFFFFF; border:0.6pt solid #E2E8F0; border-radius:1.5mm; padding:2mm 2.4mm; margin-bottom:1.6mm;"><strong>React + Router + Query</strong><br><span class="tiny">code splitting · caché · estados de error</span></div>
+        <div style="text-align:center; color:#059669; font-weight:800; font-size:8pt; margin:0.8mm 0;">↓</div>
+        <div style="background:#FFFFFF; border:0.6pt solid #E2E8F0; border-radius:1.5mm; padding:2mm 2.4mm; margin-bottom:1.6mm;"><strong>API + WAF + observabilidad</strong><br><span class="tiny">logs, métricas, trazas, alertas, rate limit distribuido</span></div>
+        <div style="text-align:center; color:#059669; font-weight:800; font-size:8pt; margin:0.8mm 0;">↓</div>
+        <div style="background:#FFFFFF; border:0.8pt solid #10B981; border-radius:1.5mm; padding:2mm 2.4mm; margin-bottom:1.6mm;"><strong>PostgreSQL + RLS</strong><br><span class="tiny">multi-tenant · backups · point-in-time recovery</span></div>
+        <div style="text-align:center; color:#059669; font-weight:800; font-size:8pt; margin:0.8mm 0;">↓</div>
+        <div style="background:#FFFFFF; border:0.6pt solid #E2E8F0; border-radius:1.5mm; padding:2mm 2.4mm;"><strong>Cola + workers</strong><br><span class="tiny">recordatorios, plantillas WhatsApp, reintentos, dead-letter</span></div>
+      </div>
+      <div class="tiny" style="margin-top:2.4mm; color:#047857;"><strong>Resultado:</strong> el cliente opera sin el fundador, los datos sobreviven a un deploy y cada tenant ve solo sus datos.</div>
+    </div>
+  </div>
+
+  <div class="callout red">
+    <div class="callout-title">El hallazgo más peligroso: el health check miente</div>
+    <p>La función <span class="mono">getSystemCapabilities()</span> devuelve <span class="mono">databaseEngine: 'postgresql'</span> si existe <span class="mono">DATABASE_URL</span>. Pero <span class="mono">db.ts</span> nunca abre una conexión a PostgreSQL: sigue leyendo y escribiendo <span class="mono">server/data/db.json</span>. Un operador puede creer que está en PostgreSQL y en realidad estar a un deploy de perder todo.</p>
+  </div>
+
+  <h3>Deuda técnica priorizada</h3>
+  <table>
+    <thead><tr><th style="width:42mm;">Deuda</th><th style="width:18mm;">Severidad</th><th>Impacto concreto</th><th style="width:30mm;">Evidencia</th></tr></thead>
+    <tbody>
+      <tr><td><strong>Persistencia no durable</strong></td><td><span class="badge red" style="margin:0;">Crítica</span></td><td>El filesystem de Render es efímero. Sin disco persistente ni PostgreSQL, cada deploy o reinicio puede borrar pacientes, turnos e historias.</td><td><span class="mono">db.ts:38</span><br><span class="mono">render.yaml</span></td></tr>
+      <tr><td><strong>Sin aislamiento por tenant</strong></td><td><span class="badge red" style="margin:0;">Crítica</span></td><td>No se puede vender a dos consultorios en la misma instancia sin mezclar datos. El esquema SQL con RLS no se ejecuta.</td><td><span class="mono">001_initial_schema.sql</span></td></tr>
+      <tr><td><strong>Demo y credenciales semilla</strong></td><td><span class="badge red" style="margin:0;">Crítica</span></td><td><span class="mono">ENABLE_DEMO_MODE=true</span> en producción y contraseñas iniciales documentadas. Cualquiera con la URL puede entrar como médico si no se rotaron.</td><td><span class="mono">render.yaml:15</span><br><span class="mono">README.md:58</span></td></tr>
+      <tr><td><strong>Receta sin validez legal</strong></td><td><span class="badge red" style="margin:0;">Crítica</span></td><td>Firma como texto, sin certificado digital ni ReNaPDiS. No debe usarse para dispensar medicamentos.</td><td><span class="mono">PatientMedicalRecord.tsx:345</span></td></tr>
+      <tr><td><strong>Recordatorios en proceso</strong></td><td><span class="badge amber" style="margin:0;">Alta</span></td><td>Sin cola, reintentos, confirmación de entrega ni recuperación ante caída. Un reinicio puede omitir recordatorios.</td><td><span class="mono">reminderScheduler.ts</span></td></tr>
+      <tr><td><strong>Gestión de usuarios incompleta</strong></td><td><span class="badge amber" style="margin:0;">Alta</span></td><td>No hay alta de usuarios, invitaciones, recuperación de contraseña, MFA ni revocación de sesiones. Los usuarios se crean por seed.</td><td><span class="mono">db.ts:445</span><br><span class="mono">index.ts</span></td></tr>
+      <tr><td><strong>Sin facturación ni planes</strong></td><td><span class="badge amber" style="margin:0;">Alta</span></td><td>No hay suscripción, trial, cobro recurrente, factura electrónica ni control de límites por plan.</td><td>No existe en el código</td></tr>
+      <tr><td><strong>Observabilidad mínima</strong></td><td><span class="badge amber" style="margin:0;">Alta</span></td><td>Logs por consola, sin métricas, trazas, alertas, uptime ni reporte de errores. No se puede operar un SLA.</td><td><span class="mono">index.ts:110</span></td></tr>
+      <tr><td><strong>Frontend monolítico</strong></td><td><span class="badge slate" style="margin:0;">Media</span></td><td>Sin router ni caché de servidor; bundle de 1,1 MB; sin code splitting ni pruebas end-to-end.</td><td><span class="mono">src/App.tsx</span><br><span class="mono">dist/assets</span></td></tr>
+      <tr><td><strong>Auditoría mutable y acotada</strong></td><td><span class="badge amber" style="margin:0;">Alta</span></td><td>Los logs viven en el mismo JSON, se recortan a 1.000 y pueden modificarse. No sirven como evidencia clínica o legal.</td><td><span class="mono">db.ts:473</span></td></tr>
+    </tbody>
+  </table>
+
+  <div class="grid-2">
+    <div class="card tinted">
+      <div class="badge slate">Frontend</div>
+      <p><strong>Lo bueno:</strong> componentes claros, Tailwind consistente, manejo de errores con <span class="mono">ErrorBoundary</span>, estados de carga y una UI que ya se ve profesional.</p>
+      <p style="margin-top:2mm;"><strong>Lo que falta:</strong> router, caché de datos, code splitting, pruebas de accesibilidad, pruebas end-to-end y una estrategia de sesión que no dependa de <span class="mono">sessionStorage</span> para el token Bearer.</p>
+    </div>
+    <div class="card tinted">
+      <div class="badge slate">Backend</div>
+      <p><strong>Lo bueno:</strong> separación por módulos, validaciones básicas, RBAC, auditoría, HMAC y fallback de IA. El código es legible y tipado.</p>
+      <p style="margin-top:2mm;"><strong>Lo que falta:</strong> capa de repositorio SQL, transacciones, migraciones, colas, idempotencia de webhooks, validación de esquemas con Zod, manejo centralizado de errores y límites por tenant.</p>
+    </div>
+  </div>
+
+  <h3>Checklist técnico para habilitar el piloto</h3>
+  <div class="grid-2">
+    <div class="card tinted">
+      <div class="badge teal">Datos y continuidad</div>
+      <ul style="font-size:8.3pt; line-height:1.42;">
+        <li>□ PostgreSQL conectado, con migraciones y rollback.</li>
+        <li>□ Backup automático diario y restore probado.</li>
+        <li>□ RPO ≤ 15 min y RTO ≤ 4 h documentados.</li>
+        <li>□ Aislamiento por tenant probado con casos negativos.</li>
+        <li>□ Auditoría append-only y retención definida.</li>
+        <li>□ Exportación completa de historia clínica y pacientes.</li>
+      </ul>
+    </div>
+    <div class="card tinted">
+      <div class="badge teal">Operación y entrega</div>
+      <ul style="font-size:8.3pt; line-height:1.42;">
+        <li>□ Cola de recordatorios con reintentos y estado de entrega.</li>
+        <li>□ Plantillas de WhatsApp aprobadas y opt-in.</li>
+        <li>□ Logs, métricas, alertas y status page.</li>
+        <li>□ Runbook de incidentes y contacto de guardia.</li>
+        <li>□ Demo apagada y secretos rotados.</li>
+        <li>□ Prueba de carga con el volumen del cliente.</li>
+      </ul>
+    </div>
+  </div>
+</section>
+
+<!-- ================= 05 BRECHAS ================= -->
+<section class="section" id="brechas">
+  <div class="kicker">05 · Brechas críticas</div>
+  <h2>Lo que falta para que sea un servicio</h2>
+  <div class="rule"></div>
+
+  <p class="section-intro">Estas diez brechas explican por qué el sistema puede demostrarse pero no operarse como servicio. Están ordenadas por impacto en la decisión de compra y en el riesgo para el paciente. No todas requieren código: varias requieren contrato, proceso y responsabilidad.</p>
+
+  <div class="grid-2">
+    <div class="card red-top">
+      <div class="badge red">01 · Datos</div>
+      <h4>Persistencia durable y backups</h4>
+      <p>Hoy los datos viven en un solo archivo JSON dentro del contenedor. En Render, el filesystem es efímero. No hay backup, restauración, retención ni prueba de recuperación.</p>
+      <p style="margin-top:1.8mm;"><strong>Mínimo:</strong> PostgreSQL administrado, backups diarios, PITR, prueba de restauración mensual, RPO ≤ 15 min y RTO ≤ 4 h.</p>
+    </div>
+    <div class="card red-top">
+      <div class="badge red">02 · Arquitectura</div>
+      <h4>Aislamiento multi-tenant</h4>
+      <p>Un cliente por instancia es aceptable en piloto, no en SaaS. Sin <span class="mono">clinic_id</span>, RLS y pruebas de aislamiento, una consulta mal escrita puede mezclar historias clínicas.</p>
+      <p style="margin-top:1.8mm;"><strong>Mínimo:</strong> modelo <span class="mono">clinics → memberships → users</span>, queries siempre scoped, tests negativos de acceso cruzado.</p>
+    </div>
+    <div class="card red-top">
+      <div class="badge red">03 · Legal</div>
+      <h4>Receta electrónica válida</h4>
+      <p>El PDF actual es una representación visual. No tiene firma digital, QR verificable, código único, registro ReNaPDiS ni integración con farmacias. No cumple la Ley 27.553 ni el Decreto 345/2024.</p>
+      <p style="margin-top:1.8mm;"><strong>Mínimo:</strong> integrar una plataforma de receta registrada o construir el módulo con asesoría legal y certificación. Mientras tanto, no venderlo como receta legal.</p>
+    </div>
+    <div class="card red-top">
+      <div class="badge red">04 · Legal</div>
+      <h4>Consentimiento, privacidad y DPA</h4>
+      <p>No hay política de privacidad, términos, consentimiento informado digital, contrato de encargado de tratamiento ni protocolo de incidentes. Los datos de salud son sensibles bajo la Ley 25.326.</p>
+      <p style="margin-top:1.8mm;"><strong>Mínimo:</strong> pack legal por cliente, registro de consentimiento, retención, derechos del titular, subencargados y transferencia internacional.</p>
+    </div>
+    <div class="card red-top">
+      <div class="badge red">05 · Seguridad</div>
+      <h4>Endurecimiento de producción</h4>
+      <p>Demo activa, credenciales semilla, secreto JWT con fallback, sin CSRF, CSP, HSTS, bloqueo de cuenta ni MFA. El rate limit es en memoria y se reinicia con el proceso.</p>
+      <p style="margin-top:1.8mm;"><strong>Mínimo:</strong> demo off, secretos rotados, MFA para médicos, headers, CSRF, bloqueo, revocación de sesión y análisis de dependencias.</p>
+    </div>
+  </div>
+
+  <div class="grid-2">
+    <div class="card amber-top">
+      <div class="badge amber">06 · Producto</div>
+      <h4>Ciclo de vida de usuarios</h4>
+      <p>No hay API ni UI para crear usuarios, invitar secretarias, resetear contraseñas, asignar roles o desactivar accesos. Todo depende de seeds y del desarrollador.</p>
+      <p style="margin-top:1.8mm;"><strong>Mínimo:</strong> invitaciones por email, reset seguro, MFA, roles granulares, baja inmediata y registro de accesos.</p>
+    </div>
+    <div class="card amber-top">
+      <div class="badge amber">07 · Negocio</div>
+      <h4>Facturación y planes</h4>
+      <p>No existe suscripción, trial, cobro recurrente, factura electrónica, prorrateo, cupones ni control de límites. Cobrar manualmente no escala y complica la cobranza.</p>
+      <p style="margin-top:1.8mm;"><strong>Mínimo:</strong> Mercado Pago Suscripciones, facturación ARCA, estados de pago, dunning y bloqueo suave por impago.</p>
+    </div>
+    <div class="card amber-top">
+      <div class="badge amber">08 · Operación</div>
+      <h4>Onboarding y soporte</h4>
+      <p>No hay proceso de implementación, migración de datos, capacitación, SLA, canal de soporte, status page ni documentación para el cliente. El fundador es el soporte.</p>
+      <p style="margin-top:1.8mm;"><strong>Mínimo:</strong> onboarding de 7 pasos, plantilla de migración, capacitación de 90 min, SLA escrito y canal único de soporte.</p>
+    </div>
+    <div class="card amber-top">
+      <div class="badge amber">09 · WhatsApp</div>
+      <h4>Plantillas y ventana de 24 h</h4>
+      <p>El bot solo envía texto libre. Fuera de la ventana de 24 h de Meta, los recordatorios requieren plantillas aprobadas. No hay control de entrega, reintentos ni deduplicación por <span class="mono">messageId</span>.</p>
+      <p style="margin-top:1.8mm;"><strong>Mínimo:</strong> plantillas de recordatorio y confirmación, opt-in, manejo de ventana, idempotencia y estado de entrega.</p>
+    </div>
+    <div class="card amber-top">
+      <div class="badge amber">10 · Producto</div>
+      <h4>Reserva pública y portal del paciente</h4>
+      <p>El paciente solo puede reservar por WhatsApp o por la secretaría. No hay página pública, autogestión de turnos, descarga de recetas o acceso a su historia.</p>
+      <p style="margin-top:1.8mm;"><strong>Mínimo:</strong> link de reserva por profesional, confirmación, reprogramación y portal con autenticación fuerte.</p>
+    </div>
+  </div>
+
+  <h3>Matriz de prioridad</h3>
+  <table class="table-compact">
+    <thead><tr><th style="width:52mm;">Iniciativa</th><th style="width:22mm;">Impacto</th><th style="width:22mm;">Esfuerzo</th><th>Decisión</th></tr></thead>
+    <tbody>
+      <tr><td>Apagar demo y rotar credenciales</td><td><span class="badge red" style="margin:0;">Muy alto</span></td><td><span class="badge green" style="margin:0;">Bajo</span></td><td><strong>Hacer esta semana.</strong> Es la acción con mejor relación riesgo/costo de todo el informe.</td></tr>
+      <tr><td>PostgreSQL + backups + restauración</td><td><span class="badge red" style="margin:0;">Muy alto</span></td><td><span class="badge amber" style="margin:0;">Medio</span></td><td><strong>Hacer antes del primer paciente real.</strong> Sin esto no hay servicio.</td></tr>
+      <tr><td>Pack legal y consentimiento</td><td><span class="badge red" style="margin:0;">Muy alto</span></td><td><span class="badge amber" style="margin:0;">Medio</span></td><td><strong>Hacer en paralelo.</strong> No se puede vender a un consultorio sin contrato y privacidad.</td></tr>
+      <tr><td>Receta electrónica</td><td><span class="badge red" style="margin:0;">Muy alto</span></td><td><span class="badge red" style="margin:0;">Alto</span></td><td><strong>Resolver por integración.</strong> Construir desde cero es más caro y más riesgoso.</td></tr>
+      <tr><td>Multi-tenant</td><td><span class="badge amber" style="margin:0;">Alto</span></td><td><span class="badge red" style="margin:0;">Alto</span></td><td><strong>Después de 3 pilotos.</strong> En piloto, una instancia por cliente es válida.</td></tr>
+      <tr><td>Facturación automática</td><td><span class="badge amber" style="margin:0;">Alto</span></td><td><span class="badge amber" style="margin:0;">Medio</span></td><td><strong>Manual primero.</strong> Automatizar cuando haya 5–10 clientes estables.</td></tr>
+      <tr><td>Portal del paciente</td><td><span class="badge slate" style="margin:0;">Medio</span></td><td><span class="badge red" style="margin:0;">Alto</span></td><td><strong>No ahora.</strong> Es una promesa de producto que distrae del piloto.</td></tr>
+    </tbody>
+  </table>
+</section>
+<!-- ================= 06 LEGAL ================= -->
+<section class="section" id="legal">
+  <div class="kicker">06 · Cumplimiento</div>
+  <h2>Datos de salud, historia clínica y recetas</h2>
+  <div class="rule"></div>
+
+  <p class="section-intro">Un software médico no se vende solo por funciones. Se vende por la confianza de que los datos están protegidos, la historia clínica es íntegra y las recetas son válidas. Hoy el sistema tiene una base técnica interesante, pero no puede acreditar esas tres cosas.</p>
+
+  <div class="callout red">
+    <div class="callout-title">La brecha legal más urgente</div>
+    <p>La receta que genera el sistema es un <strong>PDF con una firma escrita como texto</strong>. No es una receta electrónica válida: no tiene firma digital certificada, código de verificación, registro en ReNaPDiS ni trazabilidad de dispensa. Desde el 1 de enero de 2025, la receta electrónica es la única modalidad vigente para prescribir medicamentos en Argentina. Mientras no se integre una plataforma registrada, el PDF debe presentarse como <strong>comprobante interno</strong>, nunca como receta legal.</p>
+  </div>
+
+  <table>
+    <thead><tr><th style="width:36mm;">Norma</th><th>Qué exige</th><th style="width:52mm;">Implicancia para el producto</th></tr></thead>
+    <tbody>
+      <tr>
+        <td><strong>Ley 25.326</strong><br><span class="tiny">Protección de datos personales</span></td>
+        <td>Los datos de salud son sensibles. Requieren consentimiento libre, expreso e informado; finalidad determinada; seguridad y confidencialidad; derechos de acceso, rectificación y supresión; inscripción de bases cuando corresponda; regulación de transferencias internacionales.</td>
+        <td>Política de privacidad, consentimiento digital, registro de finalidades, DPA con cada consultorio, lista de subencargados, retención, protocolo de incidentes y cláusulas de transferencia internacional.</td>
+      </tr>
+      <tr>
+        <td><strong>Ley 26.529</strong><br><span class="tiny">Derechos del paciente e historia clínica</span></td>
+        <td>La historia clínica es obligatoria, cronológica, foliada y completa. Debe conservarse al menos 10 años desde la última actuación. La versión informatizada debe garantizar integridad, autenticidad, inalterabilidad, perdurabilidad y recuperabilidad, con accesos restringidos y firma digital conforme a la Ley 25.506.</td>
+        <td>Versionado inmutable, auditoría append-only, control de acceso, exportación completa, retención de 10 años, firma digital y mecanismo de recuperación. El JSON actual no cumple inalterabilidad ni recuperabilidad.</td>
+      </tr>
+      <tr>
+        <td><strong>Ley 27.553 y Decreto 345/2024</strong><br><span class="tiny">Receta electrónica</span></td>
+        <td>La prescripción debe realizarse a través de plataformas digitales registradas en ReNaPDiS. La receta electrónica es obligatoria desde el 1/1/2025, con requisitos de identificación, firma y trazabilidad.</td>
+        <td>Integrar una plataforma registrada o desarrollar el módulo con certificación. El PDF actual no alcanza. La farmacia necesita un código verificable, no un archivo adjunto.</td>
+      </tr>
+      <tr>
+        <td><strong>Ley 25.506</strong><br><span class="tiny">Firma digital</span></td>
+        <td>Define la firma digital y su validez. La historia clínica informatizada debe adaptarse a sus requisitos.</td>
+        <td>Certificado digital, sellado de tiempo, verificación de integridad y registro de firma. No es un texto al pie del PDF.</td>
+      </tr>
+      <tr>
+        <td><strong>Ley 24.240 y Código Civil</strong><br><span class="tiny">Consumidor y contratos</span></td>
+        <td>Información clara, trato digno, contractualidad, responsabilidad por el servicio y derecho de retracto en las condiciones aplicables.</td>
+        <td>Términos y condiciones, SLA, política de cancelación, devolución de datos y limitación de responsabilidad bien redactada.</td>
+      </tr>
+      <tr>
+        <td><strong>Normativa provincial</strong><br><span class="tiny">Entre Ríos</span></td>
+        <td>Puede agregar requisitos de historia clínica, habilitación de establecimientos, receta o telemedicina.</td>
+        <td>Verificar con el Colegio de Médicos y el Ministerio de Salud de Entre Ríos antes del lanzamiento. No asumir que la norma nacional es suficiente.</td>
+      </tr>
+    </tbody>
+  </table>
+
+  <h3>Quién es responsable de qué</h3>
+  <div class="grid-2">
+    <div class="card">
+      <div class="badge teal">Consultorio / clínica</div>
+      <h4>Responsable del tratamiento</h4>
+      <p>Es el titular del dato y quien decide para qué se usa. Le corresponde obtener el consentimiento, entregar la información al paciente, custodiar la historia clínica y responder por el uso clínico.</p>
+      <ul>
+        <li>Firma el contrato de servicio.</li>
+        <li>Define finalidades y retención.</li>
+        <li>Autoriza el acceso de su personal.</li>
+        <li>Responde ante el paciente y la autoridad.</li>
+      </ul>
+    </div>
+    <div class="card">
+      <div class="badge teal">MediSecretaria AI</div>
+      <h4>Encargado del tratamiento</h4>
+      <p>Trata los datos por cuenta y orden del consultorio. No puede usarlos para fines propios sin autorización. Debe implementar seguridad, confidencialidad, subencargados controlados y devolución o eliminación al terminar.</p>
+      <ul>
+        <li>Firma un DPA con cada cliente.</li>
+        <li>Mantiene la lista de subencargados.</li>
+        <li>Notifica incidentes en el plazo acordado.</li>
+        <li>Devuelve o elimina los datos al finalizar.</li>
+      </ul>
+    </div>
+  </div>
+
+  <h3>Paquete legal mínimo antes del primer paciente real</h3>
+  <table class="table-compact">
+    <thead><tr><th style="width:8mm;">✓</th><th style="width:56mm;">Documento o control</th><th>Contenido mínimo</th></tr></thead>
+    <tbody>
+      <tr><td class="center">□</td><td><strong>Política de privacidad</strong></td><td>Responsable, finalidades, datos recolectados, base legal, derechos, retención, subencargados, transferencia internacional y contacto.</td></tr>
+      <tr><td class="center">□</td><td><strong>Términos y condiciones</strong></td><td>Alcance del servicio, planes, precios, SLA, cancelación, limitación de responsabilidad, propiedad de los datos y ley aplicable.</td></tr>
+      <tr><td class="center">□</td><td><strong>DPA por cliente</strong></td><td>Roles, instrucciones, medidas de seguridad, subencargados, auditoría, incidentes, devolución/eliminación y duración.</td></tr>
+      <tr><td class="center">□</td><td><strong>Consentimiento del paciente</strong></td><td>Información clara, finalidad asistencial, uso de WhatsApp, consentimiento para recordatorios y derecho a retirarlo.</td></tr>
+      <tr><td class="center">□</td><td><strong>Registro de bases</strong></td><td>Evaluar inscripción ante la AAIP según el rol y el alcance. Documentar la decisión con asesoría legal.</td></tr>
+      <tr><td class="center">□</td><td><strong>Retención y eliminación</strong></td><td>10 años para historia clínica; plazos menores para marketing; eliminación segura y constancia.</td></tr>
+      <tr><td class="center">□</td><td><strong>Protocolo de incidentes</strong></td><td>Detección, contención, evaluación, notificación al cliente, comunicación al paciente si corresponde y registro.</td></tr>
+      <tr><td class="center">□</td><td><strong>Lista de subencargados</strong></td><td>Render, PostgreSQL, Meta, Google/OpenAI, email, monitoreo. País, finalidad y garantías contractuales.</td></tr>
+      <tr><td class="center">□</td><td><strong>Transferencia internacional</strong></td><td>Identificar países, evaluar adecuación y usar cláusulas contractuales modelo de la AAIP cuando corresponda.</td></tr>
+      <tr><td class="center">□</td><td><strong>Firma digital y receta</strong></td><td>Integración con plataforma ReNaPDiS o proveedor certificado. Validar flujo completo con una farmacia.</td></tr>
+    </tbody>
+  </table>
+
+  <div class="callout amber">
+    <div class="callout-title">Advertencia</div>
+    <p>Este análisis es orientativo y se basa en fuentes públicas consultadas en noviembre de 2026. No constituye asesoramiento legal. Antes de operar con datos reales, un abogado especializado en salud y protección de datos debe revisar los documentos, el flujo de consentimiento y el encuadre de la receta electrónica.</p>
+  </div>
+</section>
+
+<!-- ================= 07 SEGURIDAD ================= -->
+<section class="section" id="seguridad">
+  <div class="kicker">07 · Seguridad</div>
+  <h2>Qué protege hoy y qué queda expuesto</h2>
+  <div class="rule"></div>
+
+  <p class="section-intro">La seguridad del sistema es mejor que la de un prototipo típico, pero no alcanza para datos clínicos reales. El riesgo no es solo un ataque externo: también es un deploy que borra la base, un demo abierto, un ex empleado con acceso o un log manipulable.</p>
+
+  <div class="grid-2">
+    <div class="card teal-top">
+      <div class="badge green">Controles presentes</div>
+      <ul>
+        <li><strong>Scrypt</strong> con salt aleatorio y comparación en tiempo constante.</li>
+        <li><strong>JWT HS256</strong> con expiración y verificación de firma.</li>
+        <li><strong>Cookie HttpOnly + SameSite=Lax</strong> y Bearer token.</li>
+        <li><strong>RBAC</strong> por rol en rutas sensibles.</li>
+        <li><strong>Rate limit</strong> en login y en endpoints de IA.</li>
+        <li><strong>HMAC-SHA256</strong> para el webhook de Meta, en tiempo constante.</li>
+        <li><strong>Headers básicos:</strong> <span class="mono">X-Content-Type-Options</span>, <span class="mono">X-Frame-Options</span>, <span class="mono">Referrer-Policy</span>.</li>
+        <li><strong>Auditoría</strong> de acciones clínicas y administrativas.</li>
+        <li><strong>Disclaimer</strong> obligatorio en la salida de IA clínica.</li>
+      </ul>
+    </div>
+    <div class="card red-top">
+      <div class="badge red">Brechas abiertas</div>
+      <ul>
+        <li><strong>Demo activa en producción</strong> y credenciales semilla documentadas.</li>
+        <li><strong>JWT secret con fallback</strong> si falta la variable de entorno.</li>
+        <li><strong>Sin CSRF token</strong>; SameSite=Lax reduce pero no elimina el riesgo.</li>
+        <li><strong>Sin CSP, HSTS ni helmet.</strong></li>
+        <li><strong>Sin bloqueo de cuenta</strong> ni MFA.</li>
+        <li><strong>Sin revocación de sesión</strong> ni refresh tokens.</li>
+        <li><strong>PII sin cifrado en reposo</strong> en un archivo JSON.</li>
+        <li><strong>Auditoría mutable</strong> y recortada a 1.000 entradas.</li>
+        <li><strong>Rate limit en memoria</strong>, no distribuido.</li>
+        <li><strong>Sin backups, sin restore test, sin plan de incidentes.</strong></li>
+      </ul>
+    </div>
+  </div>
+
+  <h3>Escenarios de riesgo concretos</h3>
+  <table>
+    <thead><tr><th style="width:42mm;">Escenario</th><th>Qué pasaría hoy</th><th style="width:26mm;">Impacto</th></tr></thead>
+    <tbody>
+      <tr><td><strong>Deploy o reinicio en Render</strong></td><td>El contenedor se recrea y <span class="mono">db.json</span> puede perderse. No hay backup ni restauración.</td><td><span class="badge red" style="margin:0;">Pérdida total</span></td></tr>
+      <tr><td><strong>URL pública + demo activa</strong></td><td>Cualquiera puede usar “Acceso Demo Médico” y entrar con permisos completos si el modo demo está encendido.</td><td><span class="badge red" style="margin:0;">Acceso total</span></td></tr>
+      <tr><td><strong>Ex empleado con usuario activo</strong></td><td>No hay baja centralizada ni revocación de sesión. El token sigue válido hasta expirar (8 h por defecto).</td><td><span class="badge red" style="margin:0;">Acceso indebido</span></td></tr>
+      <tr><td><strong>Log manipulable</strong></td><td>La auditoría vive en el mismo JSON y se recorta. Un atacante con acceso al servidor puede alterarla.</td><td><span class="badge amber" style="margin:0;">Pérdida de evidencia</span></td></tr>
+      <tr><td><strong>Webhook duplicado</strong></td><td>Meta puede reintentar un evento. No se deduplica por <span class="mono">messageId</span>; podría procesarse dos veces.</td><td><span class="badge amber" style="margin:0;">Duplicados</span></td></tr>
+      <tr><td><strong>Recordatorio fuera de ventana</strong></td><td>Meta rechaza texto libre fuera de las 24 h. El sistema no usa plantillas ni reintenta.</td><td><span class="badge amber" style="margin:0;">Mensaje no entregado</span></td></tr>
+      <tr><td><strong>Fuga de base</strong></td><td>Los datos clínicos están en texto plano. No hay cifrado de campo ni tokenización.</td><td><span class="badge red" style="margin:0;">Datos sensibles</span></td></tr>
+    </tbody>
+  </table>
+
+  <h3>Plan de endurecimiento en 30 días</h3>
+  <table class="table-compact">
+    <thead><tr><th style="width:18mm;">Plazo</th><th>Acción</th><th style="width:34mm;">Criterio de aceptación</th></tr></thead>
+    <tbody>
+      <tr><td><strong>Día 1</strong></td><td>Apagar <span class="mono">ENABLE_DEMO_MODE</span>, rotar <span class="mono">JWT_SECRET</span>, eliminar credenciales demo de la documentación y forzar cambio de contraseña.</td><td>Demo devuelve 403; no hay usuarios con contraseña pública.</td></tr>
+      <tr><td><strong>Día 2</strong></td><td>Configurar PostgreSQL administrado, backup automático y prueba de restauración.</td><td>Restore exitoso en un entorno limpio; RPO/RTO medidos.</td></tr>
+      <tr><td><strong>Día 3–7</strong></td><td>Agregar helmet, CSP, HSTS, CSRF token, bloqueo progresivo y revocación de sesión.</td><td>Escaneo básico sin hallazgos críticos; pruebas de sesión.</td></tr>
+      <tr><td><strong>Semana 2</strong></td><td>MFA para médicos y administradores; invitaciones y baja de usuarios; registro de accesos.</td><td>Usuario desactivado no puede autenticarse ni usar token previo.</td></tr>
+      <tr><td><strong>Semana 3</strong></td><td>Auditoría append-only, hash encadenado o almacenamiento inmutable; retención mínima.</td><td>No se puede editar un log desde la aplicación.</td></tr>
+      <tr><td><strong>Semana 4</strong></td><td>Análisis de dependencias, revisión de secretos, prueba de carga y simulación de incidente.</td><td>Informe de hallazgos y plan de remediación con responsables.</td></tr>
+    </tbody>
+  </table>
+
+  <div class="callout">
+    <div class="callout-title">Principio rector</div>
+    <p>Para datos de salud, la seguridad no es un checkbox. Es una cadena de custodia: quién accede, desde dónde, a qué, cuándo y con qué autorización. El sistema debe poder responder esas preguntas aunque el desarrollador no esté presente.</p>
+  </div>
+</section>
+
+<!-- ================= 08 SAAS ================= -->
+<section class="section" id="saas">
+  <div class="kicker">08 · Operación</div>
+  <h2>Qué falta para operar como SaaS</h2>
+  <div class="rule"></div>
+
+  <p class="section-intro">Un SaaS no es “una app en la nube”. Es un contrato continuo: el cliente paga, entra, usa, recibe soporte, confía en que sus datos están disponibles y puede irse con ellos. Hoy el sistema cubre la app; no cubre el contrato.</p>
+
+  <h3>Modelo de tenant mínimo</h3>
+  <table>
+    <thead><tr><th style="width:34mm;">Entidad</th><th>Responsabilidad</th><th style="width:54mm;">Regla de aislamiento</th></tr></thead>
+    <tbody>
+      <tr><td><strong>clinic</strong></td><td>Consultorio, clínica o centro médico. Define plan, zona horaria, moneda, branding y número de WhatsApp.</td><td>Todo dato clínico lleva <span class="mono">clinic_id</span>.</td></tr>
+      <tr><td><strong>membership</strong></td><td>Relación entre usuario y clínica, con rol y estado.</td><td>Un usuario puede pertenecer a varias clínicas con roles distintos.</td></tr>
+      <tr><td><strong>user</strong></td><td>Identidad global: email, hash de contraseña, MFA, estado.</td><td>No se comparte entre tenants sin membership activa.</td></tr>
+      <tr><td><strong>patient</strong></td><td>Datos filiatorios y clínicos.</td><td>Búsqueda y lectura siempre filtradas por <span class="mono">clinic_id</span>.</td></tr>
+      <tr><td><strong>appointment</strong></td><td>Turno, estado, recordatorios y auditoría.</td><td>Índice único por clínica, fecha y hora.</td></tr>
+      <tr><td><strong>clinical_record</strong></td><td>Evolución SOAP, recetas, órdenes y firma.</td><td>Acceso solo a profesionales de la clínica; auditoría inmutable.</td></tr>
+      <tr><td><strong>subscription</strong></td><td>Plan, estado de pago, límites y renovación.</td><td>Límites evaluados por clínica, no por usuario global.</td></tr>
+    </tbody>
+  </table>
+
+  <h3>Facturación y cobro en Argentina</h3>
+  <div class="grid-2">
+    <div class="card">
+      <div class="badge teal">Cobro</div>
+      <h4>Mercado Pago Suscripciones</h4>
+      <p>Es el camino de menor fricción para consultorios pequeños. Permite planes recurrentes, trial, cobro con tarjeta y débito. Para clínicas, evaluar transferencia y factura A/B.</p>
+      <ul>
+        <li>Plan mensual con límite de profesionales y mensajes.</li>
+        <li>Trial de 14 días con tarjeta o activación manual.</li>
+        <li>Dunning: reintentos y aviso antes de suspender.</li>
+        <li>Bloqueo suave: lectura sí, escritura no.</li>
+      </ul>
+    </div>
+    <div class="card">
+      <div class="badge teal">Factura</div>
+      <h4>ARCA (ex AFIP)</h4>
+      <p>La factura electrónica es obligatoria para la mayoría de los servicios. Definir si se emite por suscripción, por setup o por ambos, y cómo se discrimina IVA.</p>
+      <ul>
+        <li>Facturación automática o manual asistida.</li>
+        <li>Datos fiscales del cliente y condición IVA.</li>
+        <li>Notas de crédito por cancelaciones.</li>
+        <li>Conciliación de pagos y estados.</li>
+      </ul>
+    </div>
+  </div>
+
+  <h3>Onboarding de 7 pasos</h3>
+  <table class="table-compact">
+    <thead><tr><th style="width:10mm;">#</th><th style="width:42mm;">Paso</th><th>Entregable</th><th style="width:26mm;">Tiempo</th></tr></thead>
+    <tbody>
+      <tr><td class="center">1</td><td>Descubrimiento</td><td>Relevamiento de agenda, especialidades, coberturas, volumen de WhatsApp y responsable clínico.</td><td>45 min</td></tr>
+      <tr><td class="center">2</td><td>Contrato y DPA</td><td>Servicio, plan, SLA, privacidad, consentimiento y tratamiento de datos firmados.</td><td>1–3 días</td></tr>
+      <tr><td class="center">3</td><td>Alta del tenant</td><td>Clínica, usuarios, roles, horarios, coberturas y número de WhatsApp.</td><td>1 día</td></tr>
+      <tr><td class="center">4</td><td>Migración</td><td>Pacientes y turnos desde Excel, papel o sistema anterior, con validación y deduplicación.</td><td>2–5 días</td></tr>
+      <tr><td class="center">5</td><td>Prueba controlada</td><td>10 turnos de prueba, conversación de WhatsApp, recordatorio y PDF de historia.</td><td>1 día</td></tr>
+      <tr><td class="center">6</td><td>Capacitación</td><td>Sesión de 90 min para médico y secretaría; guía de 1 página y video corto.</td><td>90 min</td></tr>
+      <tr><td class="center">7</td><td>Go-live</td><td>Activación, monitoreo reforzado 7 días, encuesta de satisfacción y ajustes.</td><td>1 semana</td></tr>
+    </tbody>
+  </table>
+
+  <h3>SLA y soporte recomendados para el piloto</h3>
+  <table class="table-compact">
+    <thead><tr><th style="width:30mm;">Severidad</th><th>Definición</th><th style="width:30mm;">Respuesta</th><th style="width:30mm;">Resolución objetivo</th></tr></thead>
+    <tbody>
+      <tr><td><span class="badge red" style="margin:0;">P1</span></td><td>Servicio caído, pérdida de datos, acceso indebido o recetas bloqueadas.</td><td>2 h hábiles</td><td>8 h hábiles</td></tr>
+      <tr><td><span class="badge amber" style="margin:0;">P2</span></td><td>Función crítica degradada: WhatsApp no responde, agenda no guarda, recordatorios fallan.</td><td>4 h hábiles</td><td>24 h hábiles</td></tr>
+      <tr><td><span class="badge teal" style="margin:0;">P3</span></td><td>Consulta funcional, error visual o pedido de cambio menor.</td><td>1 día hábil</td><td>5 días hábiles</td></tr>
+      <tr><td><span class="badge slate" style="margin:0;">P4</span></td><td>Mejora, duda de uso o solicitud de nueva función.</td><td>3 días hábiles</td><td>Backlog</td></tr>
+    </tbody>
+  </table>
+
+  <div class="callout amber">
+    <div class="callout-title">Realidad del piloto</div>
+    <p>No prometer soporte 24/7 si el fundador duerme. Prometer <strong>horario extendido de 8 a 20 h, canal único y P1 con teléfono</strong>. Es más creíble y se puede cumplir. El SLA es un compromiso legal: si no se puede medir, no se debe firmar.</p>
+  </div>
+
+  <h3>Métricas operativas que hay que instrumentar</h3>
+  <div class="grid-3">
+    <div class="card tinted"><strong>Disponibilidad</strong><p class="small">Uptime mensual, errores 5xx, latencia p95 y tasa de fallos de WhatsApp.</p></div>
+    <div class="card tinted"><strong>Datos</strong><p class="small">Backup exitoso, restore probado, antigüedad del último backup y alertas de disco.</p></div>
+    <div class="card tinted"><strong>Cliente</strong><p class="small">Activación, tiempo al primer turno, uso semanal, tickets y NPS.</p></div>
+  </div>
+</section>
+<!-- ================= 09 COMERCIAL ================= -->
+<section class="section" id="comercial">
+  <div class="kicker">09 · Mercado</div>
+  <h2>Estrategia comercial para Viale</h2>
+  <div class="rule"></div>
+
+  <p class="section-intro">Viale es un mercado chico, relacional y con un dolor administrativo real. La ventaja competitiva no será “tener IA”, porque cualquiera puede decir lo mismo. Será la confianza local, la implementación cara a cara y la capacidad de resolver el WhatsApp y la agenda sin fricción.</p>
+
+  <div class="grid-3">
+    <div class="metric"><div class="number">11.141</div><div class="label">Habitantes · Censo 2022</div></div>
+    <div class="metric"><div class="number">1</div><div class="label">Hospital de referencia: Castilla Mira</div></div>
+    <div class="metric"><div class="number">5</div><div class="label">Pilotos fundadores recomendados</div></div>
+  </div>
+
+  <h3>Contexto local</h3>
+  <div class="grid-2">
+    <div class="card">
+      <div class="badge teal">Oportunidad</div>
+      <ul>
+        <li><strong>Ciudad y zona de influencia:</strong> Viale, María Grande, Seguí, Crespo y el corredor de la RN 18 hacia Paraná.</li>
+        <li><strong>Hospital Castilla Mira:</strong> único efector público de la ciudad, ampliado en 2025 con seis consultorios externos. Es un actor de referencia, no un cliente SaaS directo.</li>
+        <li><strong>Consultorios privados:</strong> medicina clínica, pediatría, ginecología, psicología, kinesiología, nutrición y especialidades. Universo estimado de 20 a 40 profesionales privados; validar con relevamiento.</li>
+        <li><strong>Dolor típico:</strong> WhatsApp saturado, turnos en papel o Excel, ausentismo, historia clínica incompleta y secretaría que hace de call center.</li>
+      </ul>
+    </div>
+    <div class="card">
+      <div class="badge amber">Competencia</div>
+      <ul>
+        <li><strong>WhatsApp manual + agenda de papel:</strong> es el competidor real, no otro software.</li>
+        <li><strong>Doctoralia / AgendaPro:</strong> reserva online y visibilidad, pero poca integración con historia clínica y WhatsApp operativo.</li>
+        <li><strong>Sistemas de gestión locales:</strong> suelen ser de escritorio, con poca nube y soporte lento.</li>
+        <li><strong>Excel + grupos de WhatsApp:</strong> bajo costo, alta fragilidad, cero trazabilidad.</li>
+        <li><strong>No competir por precio:</strong> competir por implementación, cercanía y confianza.</li>
+      </ul>
+    </div>
+  </div>
+
+  <h3>Cliente ideal del piloto</h3>
+  <table class="table-compact">
+    <thead><tr><th style="width:36mm;">Criterio</th><th>Incluir</th><th>Evitar</th></tr></thead>
+    <tbody>
+      <tr><td><strong>Tamaño</strong></td><td>1 a 3 profesionales, 100 a 400 turnos/mes.</td><td>Hospital público, clínica grande con sistema corporativo.</td></tr>
+      <tr><td><strong>Operación</strong></td><td>Una secretaría, un WhatsApp, agenda propia, decisión rápida.</td><td>Múltiples sedes, facturación compleja, comité de compras.</td></tr>
+      <tr><td><strong>Dolor</strong></td><td>Pierde turnos, responde WhatsApp fuera de horario, historia en papel.</td><td>Ya tiene EHR integrado y funciona bien.</td></tr>
+      <tr><td><strong>Actitud</strong></td><td>Curiosidad, tolerancia al piloto, dispuesto a dar feedback.</td><td>Busca “todo incluido” gratis o exige personalización total.</td></tr>
+      <tr><td><strong>Zona</strong></td><td>Viale y localidades a menos de 30 minutos.</td><td>Clientes remotos sin capacidad de implementación.</td></tr>
+    </tbody>
+  </table>
+
+  <h3>Oferta recomendada: Piloto Profesional de 30 días</h3>
+  <div class="callout">
+    <div class="callout-title">Promesa acotada y verificable</div>
+    <p><strong>“En 30 días ordenamos tu WhatsApp, tu agenda y tu historia clínica. Medimos tiempos de respuesta, ausentismo y completitud de fichas. Si no funciona, no seguís.”</strong> La promesa no es “IA que reemplaza a la secretaria”. Es “menos caos administrativo, con acompañamiento local”.</p>
+  </div>
+  <div class="grid-2">
+    <div class="card teal-top">
+      <h4>Incluye</h4>
+      <ul>
+        <li>Alta de clínica, usuarios, horarios y coberturas.</li>
+        <li>Conexión del WhatsApp y prueba de conversación real.</li>
+        <li>Migración de pacientes y turnos (hasta 2.000 registros).</li>
+        <li>Capacitación de 90 minutos para médico y secretaría.</li>
+        <li>Recordatorios 24 h y tablero de métricas.</li>
+        <li>Soporte por WhatsApp en horario extendido.</li>
+        <li>Revisión semanal de 30 minutos con el responsable.</li>
+      </ul>
+    </div>
+    <div class="card amber-top">
+      <h4>Métricas de éxito</h4>
+      <ul>
+        <li>Tiempo de primera respuesta por WhatsApp &lt; 1 minuto en horario.</li>
+        <li>≥ 80% de turnos con ficha completa al momento de la consulta.</li>
+        <li>Reducción medible de ausentismo vs. línea base del cliente.</li>
+        <li>≥ 70% de pacientes usan el recordatorio o confirman.</li>
+        <li>NPS ≥ 8 del médico y de la secretaría.</li>
+        <li>Cero incidentes de datos y restore test aprobado.</li>
+      </ul>
+    </div>
+  </div>
+
+  <h3>Precios: mantener lista, proteger margen</h3>
+  <p>La propuesta comercial existente fija <strong>ARS 55.000/mes por profesional + ARS 180.000 de setup</strong>, y <strong>ARS 42.000/profesional/mes</strong> para clínicas de al menos 3. Es un precio razonable para el valor percibido, pero hay dos riesgos: prometer “mensajes ilimitados” y regalar implementación. Meta cobra por mensaje y la migración consume horas.</p>
+
+  <table>
+    <thead><tr><th style="width:36mm;">Concepto</th><th style="width:42mm;">Precio de lista</th><th>Programa fundadores (5 cupos)</th></tr></thead>
+    <tbody>
+      <tr><td><strong>Consultorio individual</strong></td><td>ARS 55.000/mes + ARS 180.000 setup</td><td>20% off por 6 meses + 50% off de setup. Mínimo 3 meses. ARS 44.000/mes + ARS 90.000 setup.</td></tr>
+      <tr><td><strong>Clínica (mín. 3)</strong></td><td>ARS 42.000/prof./mes + setup a convenir</td><td>15% off por 6 meses + setup bonificado si firma antes del cierre del piloto.</td></tr>
+      <tr><td><strong>WhatsApp</strong></td><td>Consumo de Meta a costo + administración</td><td>Incluir un tope mensual y facturar el excedente. Nunca “ilimitado”.</td></tr>
+      <tr><td><strong>Migración extra</strong></td><td>ARS 80.000 por lote adicional</td><td>Incluida hasta 2.000 registros; el resto se cotiza.</td></tr>
+      <tr><td><strong>Capacitación presencial</strong></td><td>ARS 40.000 por sesión</td><td>Una sesión incluida en Viale; traslado aparte fuera de la ciudad.</td></tr>
+      <tr><td><strong>Soporte prioritario</strong></td><td>ARS 25.000/mes</td><td>Incluido durante el piloto; luego add-on opcional.</td></tr>
+    </tbody>
+  </table>
+
+  <div class="callout amber">
+    <div class="callout-title">Regla de oro</div>
+    <p>No bajar el precio de lista para “entrar”. Usar descuento de fundador con contraprestación: testimonio, caso de éxito, referidos y permiso para usar métricas anonimizadas. El descuento sin contraprestación destruye el posicionamiento y enseña al cliente a regatear.</p>
+  </div>
+
+  <h3>Embudo de ventas para los primeros 90 días</h3>
+  <table class="table-compact">
+    <thead><tr><th style="width:30mm;">Etapa</th><th style="width:20mm;">Meta</th><th>Acción concreta</th></tr></thead>
+    <tbody>
+      <tr><td><strong>Prospección</strong></td><td>40 contactos</td><td>Lista de médicos y consultorios de Viale y zona. Referidos de farmacias, laboratorios y colegas.</td></tr>
+      <tr><td><strong>Entrevistas</strong></td><td>20</td><td>Conversación de 20 minutos: agenda, WhatsApp, ausentismo, historia clínica y frustraciones. No vender todavía.</td></tr>
+      <tr><td><strong>Demos</strong></td><td>8</td><td>Demo de 10 minutos con el flujo del cliente, no con datos genéricos. Mostrar agenda, WhatsApp y SOAP.</td></tr>
+      <tr><td><strong>Pilotos</strong></td><td>3–5</td><td>Propuesta de 30 días con métricas, contrato y DPA. Cupo limitado.</td></tr>
+      <tr><td><strong>Clientes pagos</strong></td><td>2–3</td><td>Conversión a plan mensual al día 30 si se cumplen las métricas.</td></tr>
+    </tbody>
+  </table>
+
+  <h3>Canales locales que funcionan en una ciudad chica</h3>
+  <div class="grid-3">
+    <div class="card tinted"><strong>Referidos</strong><p class="small">El canal más fuerte. Pedir referidos a cada médico satisfecho y a farmacias/laboratorios que ven el dolor de los consultorios.</p></div>
+    <div class="card tinted"><strong>Colegio de Médicos</strong><p class="small">Charla corta sobre “WhatsApp y agenda sin caos”, no sobre IA. Ofrecer diagnóstico gratuito de 20 minutos.</p></div>
+    <div class="card tinted"><strong>Presencia local</strong><p class="small">Nota en medios de Viale, LinkedIn local, grupos de profesionales y visitas puerta a puerta con turno previo.</p></div>
+  </div>
+
+  <h3>Objeciones y respuestas</h3>
+  <table class="table-compact">
+    <thead><tr><th style="width:42mm;">Objeción</th><th>Respuesta recomendada</th></tr></thead>
+    <tbody>
+      <tr><td><strong>“Ya uso WhatsApp.”</strong></td><td>“Perfecto. No lo reemplazamos: lo ordenamos para que no se pierdan turnos y para que la secretaría no responda lo mismo 40 veces.”</td></tr>
+      <tr><td><strong>“Es caro.”</strong></td><td>“Comparemos con el costo de dos ausencias y de las horas de secretaría dedicadas a responder mensajes. El piloto mide ese ahorro con sus propios números.”</td></tr>
+      <tr><td><strong>“Mis datos son sensibles.”</strong></td><td>“Tiene razón. Por eso trabajamos con PostgreSQL, backups, contrato de tratamiento de datos y acceso auditado. Se lo muestro por escrito.”</td></tr>
+      <tr><td><strong>“La IA puede equivocarse.”</strong></td><td>“La IA no diagnostica ni firma. Arma un borrador SOAP y el médico lo revisa. Las alertas de alergia son un control adicional, no un reemplazo del criterio clínico.”</td></tr>
+      <tr><td><strong>“No tengo tiempo para implementar.”</strong></td><td>“Nosotros hacemos la migración y la capacitación. Usted dedica 90 minutos y nosotros nos ocupamos del resto.”</td></tr>
+      <tr><td><strong>“¿Y si quiero irme?”</strong></td><td>“Sus datos se exportan completos y se eliminan de nuestros servidores según el contrato. La historia clínica es suya, no nuestra.”</td></tr>
+    </tbody>
+  </table>
+
+  <div class="callout red">
+    <div class="callout-title">No repetir estas promesas</div>
+    <p>“Reducción del 65% del ausentismo”, “100% de consultas automatizadas”, “mensajes ilimitados”, “cumple Ley 25.326”, “receta electrónica válida” y “PostgreSQL listo” no están respaldadas por evidencia. Reemplazarlas por objetivos medibles del piloto. La credibilidad es el activo más escaso en un mercado chico.</p>
+  </div>
+</section>
+
+<!-- ================= 10 ROADMAP ================= -->
+<section class="section" id="roadmap">
+  <div class="kicker">10 · Plan de ejecución</div>
+  <h2>Hoja de ruta de 90 días</h2>
+  <div class="rule"></div>
+
+  <p class="section-intro">El objetivo de los próximos 90 días no es “terminar el producto”. Es llegar a <strong>tres pilotos pagos operando con datos reales, sin incidentes de seguridad y con métricas defendibles</strong>. Todo lo demás puede esperar.</p>
+
+  <table>
+    <thead><tr><th style="width:20mm;">Fase</th><th style="width:30mm;">Objetivo</th><th>Entregables</th><th style="width:32mm;">Criterio de salida</th></tr></thead>
+    <tbody>
+      <tr>
+        <td><strong>Fase 0</strong><br><span class="tiny">Semana 1–2</span></td>
+        <td><strong>Blindaje y verdad comercial</strong></td>
+        <td>Demo off; secretos rotados; credenciales semilla eliminadas; backup del JSON actual; README y propuesta corregidos; pack legal iniciado; precio de fundador definido.</td>
+        <td>Ningún acceso demo; ningún dato real en JSON sin backup; promesas alineadas al producto.</td>
+      </tr>
+      <tr>
+        <td><strong>Fase 1</strong><br><span class="tiny">Semana 3–6</span></td>
+        <td><strong>Núcleo SaaS</strong></td>
+        <td>PostgreSQL administrado; migraciones; capa de repositorio; modelo clinic/membership/user; gestión de usuarios e invitaciones; auditoría append-only; pruebas de aislamiento.</td>
+        <td>Dos tenants de prueba no se ven entre sí; restore exitoso; alta y baja de usuario sin intervención del desarrollador.</td>
+      </tr>
+      <tr>
+        <td><strong>Fase 2</strong><br><span class="tiny">Semana 7–9</span></td>
+        <td><strong>Operación y cumplimiento</strong></td>
+        <td>Integración de receta registrada; plantillas de WhatsApp; cola de recordatorios; observabilidad; facturación manual; onboarding de 7 pasos; SLA y status page.</td>
+        <td>Recordatorio entregado fuera de ventana; receta validada con farmacia; incidente simulado resuelto.</td>
+      </tr>
+      <tr>
+        <td><strong>Fase 3</strong><br><span class="tiny">Semana 10–12</span></td>
+        <td><strong>Piloto real</strong></td>
+        <td>3–5 clínicas fundadoras; migración; capacitación; soporte extendido; medición semanal; encuesta y caso de éxito.</td>
+        <td>3 clientes pagos; 0 incidentes de datos; NPS ≥ 8; métricas del piloto documentadas.</td>
+      </tr>
+      <tr>
+        <td><strong>Fase 4</strong><br><span class="tiny">Mes 4–6</span></td>
+        <td><strong>Escala</strong></td>
+        <td>Facturación automática; portal del paciente; reserva pública; code splitting; MFA; pentest; soporte 24/7 o híbrido; integraciones.</td>
+        <td>10–15 clientes; churn &lt; 3%/mes; soporte &lt; 1 ticket por cliente/semana; margen positivo.</td>
+      </tr>
+    </tbody>
+  </table>
+
+  <h3>Timeline visual</h3>
+  <div style="margin:3mm 0 4mm 0;">
+    <div style="display:flex; height:9mm; border-radius:2mm; overflow:hidden; font-size:6.8pt; font-weight:800; color:#FFFFFF; letter-spacing:0.4pt;">
+      <div style="width:16%; background:#DC2626; padding:2.4mm 2mm;">BLINDAJE</div>
+      <div style="width:33%; background:#0D9488; padding:2.4mm 2mm;">NÚCLEO SAAS</div>
+      <div style="width:25%; background:#D97706; padding:2.4mm 2mm;">OPERACIÓN</div>
+      <div style="width:26%; background:#10B981; padding:2.4mm 2mm;">PILOTO</div>
+    </div>
+    <div style="display:flex; font-size:6.4pt; color:#64748B; margin-top:1.2mm;">
+      <div style="width:16%;">Sem 1–2</div>
+      <div style="width:33%;">Sem 3–6</div>
+      <div style="width:25%;">Sem 7–9</div>
+      <div style="width:26%;">Sem 10–12</div>
+    </div>
+  </div>
+
+  <h3>Qué se puede posponer sin culpa</h3>
+  <div class="grid-2">
+    <div class="card tinted">
+      <div class="badge slate">Posponer</div>
+      <ul>
+        <li>Portal del paciente y reserva pública.</li>
+        <li>App móvil nativa.</li>
+        <li>Integración con laboratorios y farmacias.</li>
+        <li>Facturación automática completa.</li>
+        <li>Multi-sucursal y reportes avanzados.</li>
+        <li>Rediseño visual completo.</li>
+      </ul>
+    </div>
+    <div class="card tinted">
+      <div class="badge red">No posponer</div>
+      <ul>
+        <li>PostgreSQL y backups.</li>
+        <li>Demo off y secretos rotados.</li>
+        <li>Pack legal y DPA.</li>
+        <li>Receta válida o comunicación honesta.</li>
+        <li>Gestión de usuarios y bajas.</li>
+        <li>Observabilidad mínima y restore test.</li>
+      </ul>
+    </div>
+  </div>
+</section>
+
+<!-- ================= 11 CHECKLIST ================= -->
+<section class="section" id="checklist">
+  <div class="kicker">11 · Lanzamiento</div>
+  <h2>Lista de verificación antes de cobrar</h2>
+  <div class="rule"></div>
+
+  <p class="section-intro">Esta lista no es un adorno. Cada casillero vacío es una promesa que no se puede sostener frente a un cliente. Si una categoría entera está vacía, el lanzamiento se posterga.</p>
+
+  <div class="grid-2">
+    <div class="card">
+      <div class="badge red">Técnico y datos</div>
+      <ul>
+        <li>□ PostgreSQL conectado y migrado.</li>
+        <li>□ Backups automáticos diarios.</li>
+        <li>□ Restore probado en entorno limpio.</li>
+        <li>□ RPO ≤ 15 min y RTO ≤ 4 h documentados.</li>
+        <li>□ Migraciones versionadas y rollback.</li>
+        <li>□ Cola de recordatorios con reintentos.</li>
+        <li>□ Deduplicación de webhooks por <span class="mono">messageId</span>.</li>
+        <li>□ Plantillas de WhatsApp aprobadas.</li>
+        <li>□ Observabilidad: logs, métricas, alertas.</li>
+        <li>□ Status page y canal de incidentes.</li>
+      </ul>
+    </div>
+    <div class="card">
+      <div class="badge red">Seguridad</div>
+      <ul>
+        <li>□ <span class="mono">ENABLE_DEMO_MODE=false</span>.</li>
+        <li>□ Credenciales semilla eliminadas o rotadas.</li>
+        <li>□ <span class="mono">JWT_SECRET</span> largo y único; sin fallback.</li>
+        <li>□ HTTPS, HSTS y CSP.</li>
+        <li>□ CSRF token en formularios sensibles.</li>
+        <li>□ Bloqueo progresivo y MFA para médicos.</li>
+        <li>□ Revocación de sesión y baja de usuarios.</li>
+        <li>□ Cifrado en tránsito y en reposo.</li>
+        <li>□ Auditoría append-only.</li>
+        <li>□ Análisis de dependencias y secretos.</li>
+      </ul>
+    </div>
+    <div class="card">
+      <div class="badge red">Legal y cumplimiento</div>
+      <ul>
+        <li>□ Política de privacidad publicada.</li>
+        <li>□ Términos y condiciones.</li>
+        <li>□ DPA firmado con cada cliente.</li>
+        <li>□ Consentimiento del paciente registrado.</li>
+        <li>□ Evaluación de inscripción AAIP.</li>
+        <li>□ Retención de historia clínica 10 años.</li>
+        <li>□ Protocolo de incidentes y brechas.</li>
+        <li>□ Lista de subencargados y transferencias.</li>
+        <li>□ Receta electrónica validada o comunicación honesta.</li>
+        <li>□ Revisión legal por abogado matriculado.</li>
+      </ul>
+    </div>
+    <div class="card">
+      <div class="badge amber">Comercial y soporte</div>
+      <ul>
+        <li>□ Precio de lista y programa fundadores definidos.</li>
+        <li>□ Contrato de servicio con SLA y cancelación.</li>
+        <li>□ Onboarding de 7 pasos documentado.</li>
+        <li>□ Plantilla de migración y validación.</li>
+        <li>□ Capacitación de 90 min y guía de 1 página.</li>
+        <li>□ Canal único de soporte y horarios.</li>
+        <li>□ Métricas del piloto y línea base.</li>
+        <li>□ Caso de éxito y testimonio.</li>
+        <li>□ Facturación y cobro funcionando.</li>
+        <li>□ Proceso de baja y devolución de datos.</li>
+      </ul>
+    </div>
+  </div>
+
+  <div class="callout red" style="margin-top:2mm;">
+    <div class="callout-title">Criterios de “no lanzar”</div>
+    <p>No lanzar si hay datos reales en JSON sin backup; si la demo sigue activa; si no hay DPA; si la receta se presenta como legal; si no se probó un restore; si el soporte depende de una sola persona sin horario definido; o si el precio promete mensajes ilimitados.</p>
+  </div>
+
+  <div class="callout dark">
+    <div class="callout-title">Definición de listo para el piloto</div>
+    <p>Un cliente puede operar 30 días con datos reales, su secretaría fue capacitada, el médico revisa y firma cada nota, los backups se probaron, hay un canal de soporte y el contrato está firmado. Si cualquiera de esas condiciones falla, no es un piloto: es una demo prolongada.</p>
+  </div>
+</section>
+
+<!-- ================= 12 INVERSIÓN ================= -->
+<section class="section" id="inversion">
+  <div class="kicker">12 · Inversión</div>
+  <h2>Esfuerzo, equipo y números</h2>
+  <div class="rule"></div>
+
+  <p class="section-intro">La inversión principal no es infraestructura: es tiempo de producto, legal y operación. La estimación siguiente es de orden de magnitud para planificar, no una cotización. Debe ajustarse después de elegir proveedor de PostgreSQL, receta electrónica y facturación.</p>
+
+  <table>
+    <thead><tr><th style="width:42mm;">Trabajo</th><th style="width:30mm;">Esfuerzo estimado</th><th>Comentario</th></tr></thead>
+    <tbody>
+      <tr><td><strong>Producto e ingeniería</strong></td><td>420–560 h</td><td>PostgreSQL, multi-tenant, usuarios, colas, observabilidad, frontend y migración. Incluye pruebas.</td></tr>
+      <tr><td><strong>Legal y compliance</strong></td><td>40–60 h</td><td>DPA, privacidad, términos, consentimiento, retención y revisión de receta. No incluye certificación.</td></tr>
+      <tr><td><strong>Diseño y UX</strong></td><td>40–60 h</td><td>Onboarding, estados vacíos, accesibilidad, flujo de reserva y materiales de capacitación.</td></tr>
+      <tr><td><strong>QA y seguridad</strong></td><td>60–80 h</td><td>Pruebas de aislamiento, restore, carga, accesibilidad y revisión de dependencias.</td></tr>
+      <tr><td><strong>Operación y soporte</strong></td><td>Continuo</td><td>1 persona part-time durante el piloto; luego equipo de soporte y on-call.</td></tr>
+    </tbody>
+  </table>
+
+  <div class="grid-2">
+    <div class="card">
+      <div class="badge teal">Equipo mínimo</div>
+      <ul>
+        <li><strong>1 full-stack senior</strong> con foco en backend, datos y seguridad.</li>
+        <li><strong>1 abogado</strong> de salud/protección de datos, part-time.</li>
+        <li><strong>1 diseñador/QA</strong> part-time para onboarding y pruebas.</li>
+        <li><strong>Fundador</strong> en ventas, soporte y validación clínica.</li>
+      </ul>
+    </div>
+    <div class="card">
+      <div class="badge teal">Infraestructura mensual</div>
+      <ul>
+        <li>Render/equivalente pago: USD 25–70.</li>
+        <li>PostgreSQL administrado: USD 20–60.</li>
+        <li>Object storage y backups: USD 5–20.</li>
+        <li>Email transaccional y monitoreo: USD 20–50.</li>
+        <li>WhatsApp: variable según conversaciones.</li>
+        <li><strong>Total base: USD 70–200/mes</strong> antes de consumo de WhatsApp.</li>
+      </ul>
+    </div>
+  </div>
+
+  <h3>Unit economics: qué medir antes de escalar</h3>
+  <table class="table-compact">
+    <thead><tr><th style="width:34mm;">Indicador</th><th>Fórmula / definición</th><th style="width:36mm;">Objetivo del piloto</th></tr></thead>
+    <tbody>
+      <tr><td><strong>CAC</strong></td><td>Costo de ventas y marketing / clientes nuevos.</td><td>&lt; 1 mes de ingreso.</td></tr>
+      <tr><td><strong>LTV</strong></td><td>ARPU × margen bruto / churn mensual.</td><td>≥ 12 meses de ingreso.</td></tr>
+      <tr><td><strong>Churn</strong></td><td>Clientes que cancelan / clientes activos al inicio del mes.</td><td>&lt; 3% mensual.</td></tr>
+      <tr><td><strong>Activación</strong></td><td>Cliente que completa onboarding y primer turno real en 14 días.</td><td>≥ 80%.</td></tr>
+      <tr><td><strong>Time to value</strong></td><td>Días desde la firma hasta el primer turno atendido con el sistema.</td><td>≤ 14 días.</td></tr>
+      <tr><td><strong>NPS</strong></td><td>Recomendación del médico y la secretaría.</td><td>≥ 8.</td></tr>
+      <tr><td><strong>Margen bruto</strong></td><td>Ingreso − infraestructura − WhatsApp − soporte.</td><td>≥ 60%.</td></tr>
+    </tbody>
+  </table>
+
+  <div class="callout amber">
+    <div class="callout-title">No calcular LTV con supuestos</div>
+    <p>Sin datos de churn y uso, cualquier LTV es una fantasía. El piloto debe instrumentar uso semanal, tickets, cancelaciones y consumo de WhatsApp. Con 3–5 clientes ya se puede estimar una cohorte, no antes.</p>
+  </div>
+
+  <h3>Modelo de ingresos recomendado</h3>
+  <div class="grid-3">
+    <div class="card tinted"><strong>Setup</strong><p class="small">Cubre migración, configuración y capacitación. No regalarlo: es la principal defensa contra clientes que no implementan.</p></div>
+    <div class="card tinted"><strong>Suscripción</strong><p class="small">Ingreso recurrente por profesional, con límites claros y consumo de WhatsApp separado o con tope.</p></div>
+    <div class="card tinted"><strong>Servicios</strong><p class="small">Migración extra, capacitación presencial, soporte prioritario y desarrollo a medida. Margen alto, pero no escala solo.</p></div>
+  </div>
+</section>
+
+<!-- ================= 13 CONCLUSIÓN ================= -->
+<section class="section" id="conclusion">
+  <div class="kicker">13 · Conclusión</div>
+  <h2>La oportunidad está, pero exige disciplina</h2>
+  <div class="rule"></div>
+
+  <p class="lead">MediSecretaria AI tiene algo que muchos proyectos de salud no tienen: un flujo real que ya funciona y una interfaz que se puede mostrar sin vergüenza. También tiene una deuda que no se resuelve con una semana de código: la confianza operativa y legal que un consultorio necesita para poner datos de pacientes en un servicio pago.</p>
+
+  <p style="margin-top:3mm;">La buena noticia es que el camino es concreto. No hace falta construir un EHR completo ni competir con los grandes. Hace falta elegir un segmento angosto —consultorios privados de 1 a 3 profesionales en Viale y zona—, resolver sus tres dolores principales —WhatsApp, agenda y historia clínica— y sostener la promesa con datos, backups, contrato y soporte local.</p>
+
+  <div class="quote">“El activo más valioso no es el código. Es la confianza de los primeros cinco consultorios que acepten probarlo.”</div>
+
+  <h3>Decisión recomendada</h3>
+  <div class="callout dark">
+    <div class="callout-title">Piloto profesional, no lanzamiento masivo</div>
+    <p>Durante los próximos 90 días, vender un piloto asistido a cinco consultorios fundadores, con una instancia por cliente, PostgreSQL, backups, pack legal y soporte extendido. Medir. Recién después construir la capa SaaS y automatizar la facturación. El objetivo no es tener muchos clientes: es tener los primeros clientes que renuevan y recomiendan.</p>
+  </div>
+
+  <h3>Plan de acción de 7 días</h3>
+  <table class="table-compact">
+    <thead><tr><th style="width:12mm;">Día</th><th>Acción</th><th style="width:34mm;">Responsable</th></tr></thead>
+    <tbody>
+      <tr><td class="center"><strong>1</strong></td><td>Apagar demo, rotar secretos, eliminar credenciales semilla y hacer backup del JSON actual.</td><td>Ingeniería</td></tr>
+      <tr><td class="center"><strong>2</strong></td><td>Corregir README y propuesta comercial: quitar “PostgreSQL”, “receta electrónica”, “IA 24/7” y “mensajes ilimitados” hasta que sean ciertos.</td><td>Fundador</td></tr>
+      <tr><td class="center"><strong>3</strong></td><td>Elegir PostgreSQL administrado y planificar la migración con restore test.</td><td>Ingeniería</td></tr>
+      <tr><td class="center"><strong>4</strong></td><td>Iniciar el pack legal: privacidad, términos, DPA, consentimiento y receta.</td><td>Fundador + abogado</td></tr>
+      <tr><td class="center"><strong>5</strong></td><td>Definir la oferta de piloto, precio de fundador, métricas y contrato.</td><td>Fundador</td></tr>
+      <tr><td class="center"><strong>6</strong></td><td>Armar lista de 40 contactos y agendar las primeras 10 entrevistas.</td><td>Ventas</td></tr>
+      <tr><td class="center"><strong>7</strong></td><td>Configurar canal de soporte, status page y plantilla de incidentes.</td><td>Operación</td></tr>
+    </tbody>
+  </table>
+
+  <h3>Criterio de éxito a 90 días</h3>
+  <div class="grid-4">
+    <div class="card teal-top"><div class="badge green">Meta</div><h4>3 clientes</h4><p class="small">Pilotos pagos activos, con contrato y DPA firmados.</p></div>
+    <div class="card teal-top"><div class="badge green">Meta</div><h4>0 incidentes</h4><p class="small">Sin pérdida de datos, accesos indebidos ni filtraciones.</p></div>
+    <div class="card teal-top"><div class="badge green">Meta</div><h4>99,5%</h4><p class="small">Disponibilidad medida, con restore test aprobado.</p></div>
+    <div class="card teal-top"><div class="badge green">Meta</div><h4>NPS ≥ 8</h4><p class="small">Satisfacción de médico y secretaría, con caso de éxito.</p></div>
+  </div>
+
+  <h3>Fuentes consultadas</h3>
+  <ul class="small">
+    <li>Repositorio <strong>SecretariaWas</strong>, commit <span class="mono">e54f858</span>: <span class="mono">README.md</span>, <span class="mono">package.json</span>, <span class="mono">server/*.ts</span>, <span class="mono">src/**/*.tsx</span>, <span class="mono">supabase/migrations/001_initial_schema.sql</span>, <span class="mono">render.yaml</span>, <span class="mono">.env.example</span>, <span class="mono">tests/*.test.ts</span>.</li>
+    <li>Ley 25.326 de Protección de Datos Personales, texto actualizado, Argentina.gob.ar; obligaciones de responsables y transferencias internacionales, AAIP.</li>
+    <li>Ley 26.529 de Derechos del Paciente, Historia Clínica y Consentimiento Informado; Decreto 1089/2012; Ley 25.506 de Firma Digital.</li>
+    <li>Ley 27.553 de Receta Electrónica y Decreto 345/2024; Registro Nacional de Plataformas Digitales Sanitarias (ReNaPDiS), Ministerio de Salud de la Nación.</li>
+    <li>INDEC, Censo Nacional 2022, resultados definitivos por localidad; población de Viale: 11.141 habitantes.</li>
+    <li>Gobierno de Entre Ríos, ampliación del Hospital Castilla Mira de Viale, septiembre de 2025.</li>
+    <li>Meta, WhatsApp Business Platform Pricing, actualización de octubre de 2026.</li>
+    <li>Documentos comerciales existentes: <span class="mono">MediSecretaria_AI_Propuesta_Comercial.pdf</span> y <span class="mono">MediSecretaria_AI_Guia_Onboarding_Cliente.pdf</span>.</li>
+  </ul>
+
+  <div class="page-note" style="margin-top:5mm;">
+    <strong>Nota final:</strong> este informe fue elaborado a partir de una auditoría de código y configuración, no de una certificación de seguridad ni de un dictamen legal. Las decisiones de inversión, precios y cumplimiento deben validarse con profesionales matriculados y con evidencia del piloto. Versión 1.0 · Noviembre 2026.
+  </div>
+</section>
+
+</body>
+</html>
